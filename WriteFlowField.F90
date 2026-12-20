@@ -45,6 +45,18 @@
        call HdfSerialWriteRealScalar(dsetname,filnam1,alx3)
        dsetname = trim('lamb')
        call HdfSerialWriteRealScalar(dsetname,filnam1,lamb)
+!RO    Frame information (not needed by ReadFlowField, kept for provenance
+!RO    and for converting restarts between frames)
+       dsetname = trim('ren')
+       call HdfSerialWriteRealScalar(dsetname,filnam1,ren)
+       dsetname = trim('romeg')
+       call HdfSerialWriteRealScalar(dsetname,filnam1,romeg)
+       dsetname = trim('virotint')
+       call HdfSerialWriteRealScalar(dsetname,filnam1,virotint)
+       dsetname = trim('virotext')
+       call HdfSerialWriteRealScalar(dsetname,filnam1,virotext)
+       dsetname = trim('irotframe')
+       call HdfSerialWriteIntScalar(dsetname,filnam1,irotframe)
 
       endif
 

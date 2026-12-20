@@ -72,3 +72,39 @@ Output options are the following:
 (c) Streamwise (azimuthal) averages are enabled by OUT_STWAVE and are outputted in stave/
 
 2. Full three dimensional flowfields, outputted every TFRAME3D, and are enabled by OUT_3DFIELD.
+
+## Rotating-frame formulation (Re_s, R_Omega)
+
+An optional last block in bou.in switches to the convective frame of Dubrulle et al. (2005),
+as used in Sacco, Verzicco & Ostilla-Mónico (JFM 870, 2019): the cylinders move with
+inner +U/2, outer -U/2 and the differential rotation enters as a Coriolis force.
+
+     IROTFRAME   RE_S          R_OMEGA
+       1         209523.8095   -0.1
+
+With IROTFRAME=1 (lengths in r_i, velocities in U, d = REXT-RINT): VIROTINT=+0.5, VIROTEXT=-0.5,
+1/NU = Re_s/d and ROTP = 2 Omega_rf = R_Omega/d; the values on those lines are ignored. Without
+the block (or IROTFRAME=0) everything is as before. R_Omega = (1-eta)(Re_i+Re_o)/(Re_i-eta Re_o):
+pure inner rotation 1-eta, Rayleigh line 1, pure outer rotation (eta-1)/eta.
+
+tools/to_rotframe.py converts a restart (lab or rotating frame, including the 2016 continua_q1/q2/q3
+format) to this frame and prints the Re_s, R_Omega block to use. continua_master.h5 now also
+stores ren, romeg, virotint, virotext and irotframe.
+
+## Fixes
+
+* OpenMP: ImplicitAndUpdateQZ had udxz and ocylsl PRIVATE (uninitialised inside the region:
+  the run diverged at the first step even with one thread); SolveImpEqnUpdate_QT/QZ shared the
+  per-point LU work arrays between threads (data race); SolveImpEqnUpdate_QT lacked ren in
+  DEFAULT(NONE). OpenMP runs are now bit-identical to MPI-only runs.
+* ImplicitAndUpdateQZ: interior loop ran to nrm, so the outer-wall cell used the current instead
+  of the previous RK sub-step explicit term (small effect, ~1e-6 relative).
+* Fixed time step (IDTV=0) never set dt (stayed 0, run never advanced); now dt=DTMAX and the
+  run stops if the CFL exceeds CFLLIM.
+* Grid interpolation on restart (interp.F90, ReadFlowField.F90) rewritten: the old routine used
+  only the lower radial node, swapped the qr/qz staggering, filled pencil-edge and periodic halos
+  by linear extrapolation (results depended on the number of MPI ranks), mis-sized the old index
+  ranges (integer division) and read out of bounds when coarsening by 2. The new routine reads
+  exactly the old planes each rank needs (with periodic wrap), uses the correct staggering, and
+  works for any resolution ratio and for istr = 0, 4, 6.
+* Startup printout: R_Omega sign corrected; lab-frame Re_i, Re_o also printed.
