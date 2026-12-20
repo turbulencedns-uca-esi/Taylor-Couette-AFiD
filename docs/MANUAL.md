@@ -292,9 +292,9 @@ can take minutes (O2 at 768×1024×1024 writes about 19 GB). The code writes res
 the last restart.
 
 **Normal stop:** a normal stop prints one of the messages for codes 333, 334 or 555
-(§10). For 333 and 334 the log also contains `statistics and continuation updated`. Some
-MPI launchers report a non-zero exit status even after a normal stop, so check the log
-rather than the exit code.
+(§10) and exits with status 0. An abnormal stop calls `MPI_ABORT` and exits with a
+non-zero status. Older versions never called `MPI_FINALIZE`, so they reported a non-zero
+status for every stop.
 
 ## 6. Input file `bou.in`
 
@@ -390,7 +390,7 @@ With `IROTFRAME` = 1, the code overrides `VIROTINT`, `VIROTEXT`, `1/NU` and `ROT
 | `CFLMAX` | Target CFL number when `IDTV` = 1. About 1.2–1.5 is typical for RK3. |
 | `DTMIN` | Variable dt: the first two steps use `dt = DTMIN`; the run aborts (code 166) if the CFL-based dt falls below `DTMIN`. |
 | `DTMAX` | Variable dt: upper bound on dt. Fixed dt: the time step itself. |
-| `VMAX` | Abort (code 266) if both max\|u_θ\| and max\|r·u_r\| exceed this. |
+| `VMAX` | Abort (code 266) if any of max\|u_θ\|, max\|r·u_r\|, max\|u_z\| exceeds this, or is NaN. |
 | `CFLLIM` | Fixed dt only: abort (code 165) if the CFL exceeds this. |
 
 ### 6.6 Statistics
@@ -405,7 +405,7 @@ With `IROTFRAME` = 1, the code overrides `VIROTINT`, `VIROTEXT`, `1/NU` and `ROT
 | Name | Meaning |
 |---|---|
 | `NOUT_RCUT` | Number of constant-r cuts to write (0–9). Their radii are read from `rcuts.in`. |
-| `OUT_THCUT` | 1 = write a constant-θ cut (the first θ plane). See the known issue in §11.2. |
+| `OUT_THCUT` | 1 = write a constant-θ cut (the first θ plane). |
 | `OUT_STWAVE` | 1 = write θ-averaged (r, z) fields. |
 | `TFRAME2D` | Interval for the three 2D outputs above. |
 | `OUT_3DFIELD`, `TFRAME3D` | 1 = write full 3D snapshots every `TFRAME3D`. |
@@ -445,7 +445,8 @@ POSITION OF SLABS
 
 Each cut is written at the cell centre `rm(k)` with `rm(k−1) < r < rm(k)`, i.e. the first
 centre outside the requested radius. A radius at or below `rm(1)`, or exactly on a
-centre, falls back to `k = 1`. The chosen indices are written to `rcuts/rcutslocs.out`.
+centre, falls back to `k = 1`; the code prints a warning when this happens. The chosen
+indices are written to `rcuts/rcutslocs.out`.
 To select a particular cell k, give any r strictly between `rm(k−1)` and `rm(k)`; take the
 values from `radcor.out`.
 
@@ -560,8 +561,8 @@ than 0.001 apart overwrite each other, and times above 99 999 overflow the name.
 |---|---|
 | `vmax.out` | t, max\|u_θ\|, max\|r·u_r\|, max\|u_z\| |
 | `rms_vel.out` | t, ⟨u_θ²⟩, ⟨u_r²⟩, ⟨u_z²⟩. Volume-averaged **mean squares**, not rms; take the square root yourself. They include the mean flow. |
-| `torquenu.out` | t, Nu_ω at the inner cylinder, Nu_ω at the outer cylinder. Torque over laminar torque, §2.4. Statistically stationary flow has equal means at both walls. |
-| `dissipnu.out` | t, volume-averaged dissipation ν⟨\|∇u\|²⟩ over its laminar value. Written only when `time > TSTA`. In a converged run its mean equals Nu_ω. |
+| `torquenu.out` | t, Nu_ω at the inner cylinder, Nu_ω at the outer cylinder. Torque over laminar torque, §2.4. The wall shear is the one-sided difference of u_θ/r between the wall and the first cell centre, with r³ at their midpoint. This is exact for a linear viscous sublayer and accurate to O(Δr²) for the laminar profile. Statistically stationary flow has equal means at both walls. |
+| `dissipnu.out` | t, volume-averaged dissipation 2ν⟨S:S⟩ over its laminar value. Written only when `time > TSTA`. In a converged, well-resolved run its mean equals Nu_ω. |
 
 The logs are appended to unless `IRESET` = 1.
 
@@ -584,7 +585,7 @@ of samples, not a time, to get means:
 | `vt_rms`, `vr_rms`, `vz_rms` | ⟨u_θ²⟩, ⟨u_r²⟩, ⟨u_z²⟩ (second moments: rms = √(m₂ − m₁²)) |
 | `wt_mean`, `wr_mean`, `wz_mean`, `wt_rms`, … | Vorticity components and their second moments |
 | `pr_mean`, `pr_rms` | Pressure and its second moment |
-| `vtvr_mean`, `vrvz_mean`, `vtvz_mean` | Velocity products (see §11.2 for `vtvz_mean`) |
+| `vtvr_mean`, `vrvz_mean`, `vtvz_mean` | ⟨u_θu_r⟩, ⟨u_ru_z⟩, ⟨u_θu_z⟩ with every factor interpolated to the cell centre |
 | `disste` | Local dissipation ν\|∇u\|² (θ-averaged) |
 | `stafield_master.h5` | `averaging_time` (number of samples), `R_cordin` (= rm), `Th_cordin`, `Z_cordin`, `Reynolds Number` (= 1/NU), `R_Omega` (= `ROTP` in code units) |
 
@@ -616,7 +617,7 @@ existing files, and `averaging_time` is summed too.
 | Directory / file | Contents |
 |---|---|
 | `rcuts/slab{m}vt_{itime}.h5`, `…vr_…`, `…vz_…` | Constant-r cut number m (1–9) at `rm(kslab(m))`. Datasets `vt`, `vr`, `vz`, each with h5py shape (NTM, NZM). `vt` sits at (tc, zm), `vr` = u_r interpolated to the cell centre (tm, zm), `vz` at (tm, zc). Indices are in `rcuts/rcutslocs.out`. |
-| `thcut/slab{vt,vz}_{itime}.h5` | Constant-θ cut at the first θ plane, shape (NZM, NRM): u_θ at tc(1), u_r at rc, u_z at zc. See §11.2. |
+| `thcut/slab{vt,vr,vz}_{itime}.h5` | Constant-θ cut at the first θ plane, h5py shape (NZM, NRM), datasets `vt`, `vr`, `vz`: u_θ at (tc(1), zm, rm), u_r interpolated to the cell centre (tm(1), zm, rm), u_z at (tm(1), zc, rm). |
 | `stave/slab{vt,vr,vz}_ax_{itime}.h5` | θ-averaged fields, shape (NZM, NRM), datasets `vt`, `vr`, `vz`. |
 
 ### 9.5 3D snapshots (`fullff/`)
@@ -699,24 +700,85 @@ Common problems:
 5. **Rotating-frame formulation:** `IROTFRAME`, `tools/to_rotframe.py`, frame information
    in `continua_master.h5`, and Re_s/R_Ω/Re_i/Re_o in the startup printout.
 
-### 11.2 Known issues (not yet fixed)
+6. **Audit fixes, numerics.** These change the computed flow:
+   - **`CorrectPressure`, coefficient:** the pressure update p ← p + φ − b∇²φ used
+     b = β instead of α·β, the coefficient of the implicit operator of the sub-step. On
+     stretched grids (`ISTR` = 4, 6) this made a divergence-free 2Δz checkerboard of u_z
+     grow in the wall cells. It is strongest at low Re and large dt. In a Taylor-vortex
+     test (Re_i = 400, 8×32×64) it reached amplitude 0.3–5, against a physical u_z of
+     about 0.01; on a uniform grid it was absent. The O2 restart files of 2016 show no
+     trace of it.
+   - **`CorrectPressure`, stencil:** the radial part of ∇²φ used `apph` for both
+     neighbours, including a spurious term at the inner wall.
+   - **qr implicit solve:** it used a different discretisation of the radial viscous
+     operator (`ap2j`…) than the explicit part (`ap2je`…). It now uses the explicit one.
+   - **Pressure zero mode:** the singular (0,0) Fourier mode of the Poisson equation is
+     pinned instead of relying on a round-off pivot.
+   - **QT/QZ solves at free-slip patches:** the matrix row and the right-hand side were
+     scaled by different factors, and the QT inner row used the no-slip off-diagonal.
+   - **Outer-wall free-slip coefficients** are now defined (they were written into the
+     inner-wall slot and overwritten).
+   - **Inner-wall modulation:** `AMPL_PERT` is evaluated at every Runge–Kutta sub-step,
+     with the Crank–Nicolson boundary increment over that sub-step.
+   - **Slip patterns (`SlipBCs`):** an integer division by zero (crash) when only one of
+     `MINSTRT`, `MINSTRZ` is non-zero, and out-of-range indices when the inner wall
+     moves towards −θ.
+7. **Audit fixes, diagnostics.** These change the outputs only:
+   - **Torque (`torquenu.out`):** the wall shear was taken between the wall and the
+     average of the first two cells, with r³ at rc(2). On `ISTR` = 6 grids that
+     overestimates Nu_ω by about 1–2% at any resolution: +2.2% at NRM = 64, +1.0% at
+     NRM = 1024, measured on the exact laminar profile. It now uses the wall and the
+     first cell centre, with r³ at their midpoint: an error below 10⁻⁷ for the laminar
+     profile, and exact in a linear sublayer. **Torques from earlier versions are
+     biased high by about 1%.**
+   - **Dissipation (`dissipnu.out`, `disste`):** `g2rmm(nrm)` used the undefined
+     `rm(nr)`, so radial derivatives in the outer cell were wrong. e12 lacked a 1/r. e22
+     and the θ, z diagonal terms were not centred on the cell. All strain components are
+     now cell-centred, and the trace equals the discrete divergence. In the
+     Taylor-vortex test the torques and dissipation now agree to 0.6% (2.679, 2.678,
+     2.662). The old code gave 2.91, 3.13 and 27.8.
+   - **Vorticity:** the axial vorticity lacked the 1/r in (1/r)∂u_r/∂θ. The outer-cell
+     radial derivatives are also fixed, via `g2rmm`.
+   - **Statistics:** `vtvz_mean` used `qr` instead of `qz`. `vtvr_mean` and `vrvz_mean`
+     used the wrong u_r in the outer cell.
+   - **`thcut/`:** the u_r cut overwrote the u_θ cut, because both used the same file
+     name.
+   - **Log files:** `vmax.out`, `rms_vel.out` and `torquenu.out` used the format
+     `e14.6`, which drops the exponent letter below 10⁻⁹⁹ (e.g. `0.17-279`). They now use
+     `es16.8e3`.
+8. **Audit fixes, robustness.**
+   - `MPI_FINALIZE` was never called, so every normal stop was reported as an abnormal
+     termination.
+   - The velocity check (266) now triggers on any component. All stop checks catch NaN.
+   - An unsupported `ISTR` stops the run instead of leaving the grid at zero.
+   - Only rank 0 writes `rcuts/rcutslocs.out`, and it warns about radii outside the
+     grid.
+   - `CloseLogs` now closes the right unit, and the startup printout labels Γ correctly.
 
-- **`DumpThCuts`:** the u_r cut is written to `thcut/slabvt_*.h5`, a copy-paste file
-  name. Because the file is opened in truncate mode, it overwrites the u_θ cut. The u_r
-  cut is also taken at the face rc(k) rather than at the centre.
-- **`CalcStats`:** `vtvz_mean` averages qz with `qr(k,j+1,i)` instead of `qz(k,j+1,i)`, so
-  `vtvz_mean` is wrong. The other products are correct.
-- **Outer-wall slip patterns:** `CreateGrid` never sets the free-slip coefficients for the
-  outer wall (`ap1j_fs(2)`, `ac1j_fs(2)`, `am1j_fs(2)`). The external boundary block writes
-  index 1 instead. This is harmless while `ocylsl` = 1 everywhere, which is always the
-  case now.
-- **`CloseLogs`:** closes unit 91 instead of 92 (`dissipnu.out`). This is harmless at
-  program end.
-- **Velocity check 266:** it triggers only when *both* max\|u_θ\| and max\|r·u_r\| exceed
-  `VMAX`.
-- **Startup printout:** labels Γ = L_z/d as `D/H`.
+Validation of the current version:
+
+- **Time accuracy:** second-order convergence in dt from a divergence-free state.
+- **Energy balance:** the torque at both walls agrees with the dissipation.
+- **OpenMP:** bit-identical across layouts.
+- **Rotating frame:** agrees with the lab frame (2·10⁻⁵ in the fields, 5 digits in
+  Nu).
+- **Debug build:** bounds checks and floating-point traps pass with every output, slip
+  stripes, helical stripes and wall modulation switched on.
+
+### 11.2 Known limitations
+
 - **No periodic checkpoints:** an abnormal stop or a killed job writes no restart and no
   statistics.
-- **Time accuracy:** with RK3, the time-convergence test from an impulsive start showed
-  first-order behaviour. A likely cause is the non-solenoidal initial condition; this has
-  not been investigated. Only `NSST` = 3 has been validated in recent tests.
+- **Initial condition:** the built-in initial condition is not divergence-free. The
+  first steps after it were observed to be only first-order accurate in time; runs from a
+  divergence-free state are
+  second-order.
+- **AB2 (`NSST` = 1):** the first step of a run or restart uses a zero previous
+  right-hand side. Only RK3 has been validated.
+- **Near-wall derivatives:** the radial derivatives in vorticity and in the off-diagonal
+  strain components are one-sided between the first two cell centres; they do not use
+  the wall value.
+- **`stafield_master.h5`:** the dataset `R_Omega` holds `ROTP` in code units (2Ω_rf),
+  not R_Ω.
+- **Velocity maxima:** `MpiMaxRealScalar` and `MpiSumReal1D` return the result on rank 0
+  only. This is harmless, because only rank 0 uses it.

@@ -86,6 +86,14 @@ earlier in the file. See the manual, §2.3, for the conversion between (Re_i, Re
 - Fixed time step (`IDTV = 0`) works.
 - Corrected an off-by-one Runge–Kutta term at the outer wall in the axial-velocity update
   (effect around 10⁻⁶).
+- **Full code audit.**
+  - Fixed a numerical instability in the pressure update. A 2Δz checkerboard of u_z grew
+    in the wall cells on stretched grids; it is absent from the 2016 O2 data.
+  - Fixed boundary handling in the implicit solves.
+  - **The wall torque was biased about 1% high on stretched grids.** It is now accurate,
+    and the torque at both walls agrees with the dissipation.
+  - Fixed the dissipation, vorticity and statistics diagnostics, the θ-cut output, the
+    log number format and `MPI_FINALIZE`.
 
 Details are in the manual, §11.
 
