@@ -21,7 +21,6 @@
 !EP   Slabs
 !EP   cell center only qr
 
-      write(*,*) 'nslabr',nslabr
       do m=1,nslabr
 !$OMP  PARALLEL DO DEFAULT(SHARED) &
 !$OMP& PRIVATE(i,j)
@@ -87,10 +86,19 @@
 
 !EP   Write probe and slab locations
       
-      open(unit=23,file='rcuts/rcutslocs.out',status='unknown')
+!RO   Only the master writes the index file (all ranks used to write it), and
+!RO   warns about radii outside (rm(1),rm(nrm)) that fall back to k=1
+      if(ismaster) then
+       do j=1,nslabr
+        if(.not.(rslab(j).gt.rm(1).and.rslab(j).lt.rm(nrm))) &
+         write(6,*) "rcuts.in: radius ",rslab(j)," outside (rm(1),rm(nrm)),", &
+                    " cut ",j," uses k=",kslab(j)
+       enddo
+       open(unit=23,file="rcuts/rcutslocs.out",status="unknown")
         rewind(23)
         write(23,*) (kslab(i),i=1,nslabr)
-      close(23)
+       close(23)
+      endif
 
       return
       end subroutine InitDumpRCuts

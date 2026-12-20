@@ -62,7 +62,13 @@
         stop
       endif
 
-      nth=nthm+1     
+!RO   Only these radial grids are implemented in CreateGrid
+      if(istr.ne.0.and.istr.ne.4.and.istr.ne.6) then
+        write(6,*) 'ISTR must be 0, 4 or 6, got ',istr
+        stop
+      endif
+
+      nth=nthm+1
       nz=nzm+1                                                          
       nr=nrm+1
 

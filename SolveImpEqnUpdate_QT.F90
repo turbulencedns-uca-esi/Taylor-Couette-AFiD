@@ -1,8 +1,8 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!                                                         ! 
+!                                                         !
 !    FILE: SolveImpEqnUpdate_QT.F90                       !
 !    CONTAINS: subroutine SolveImpEqnUpdate_QT            !
-!                                                         ! 
+!                                                         !
 !    PURPOSE: Inverts the implicit equation for velocity  !
 !     in the azimuthal direction, and updates it to       !
 !     time t+dt                                           !
@@ -16,32 +16,41 @@
       implicit none
       real, dimension(nrm) :: amkl,apkl,ackl,fkl
       integer :: jc,kc,info,ipkv(nrm),ic
-      real :: betadx,ackl_b,actot
+      real :: betadx,ackl_b
       real :: amkT(nrm-1),ackT(nrm),apkT(nrm-1),appk(nr-3)
+      real :: wsl, acw, apw, amw, rs1, rsn
 
       betadx=beta*al
 
+!RO   Solves (1 - al*beta*A) dq = rhs with the same radial operator A
+!RO   (ImplicitAndUpdateQT) used for the explicit part. Each row is divided
+!RO   by its diagonal; the first and last rows depend on the local wall
+!RO   condition (no-slip/free-slip), so their matrix row and their rhs must be
+!RO   scaled by the same factor.
 
 !$OMP  PARALLEL DO &
 !$OMP& DEFAULT(none) &
 !$OMP& SHARED(xstart,xend,nrm,rhs) &
 !$OMP& SHARED(ac1j,am1j,ap1j) &
-!$OMP& SHARED(qt,betadx,dt,ren) &
-!$OMP& SHARED(icylsl,ocylsl,al,dvinner_t) &
+!$OMP& SHARED(qt,betadx) &
+!$OMP& SHARED(icylsl,ocylsl,dvinner_t) &
 !$OMP& SHARED(ac1j_fs,am1j_fs,ap1j_fs) &
 !$OMP& PRIVATE(ic,jc,kc,ackl_b,fkl,info) &
-!$OMP& PRIVATE(apkl,amkl,ackl,actot) &
-!$OMP& PRIVATE(amkT,ackT,apkT,appk,ipkv)
+!$OMP& PRIVATE(apkl,amkl,ackl) &
+!$OMP& PRIVATE(amkT,ackT,apkT,appk,ipkv) &
+!$OMP& PRIVATE(wsl,acw,apw,amw,rs1,rsn)
       do ic=xstart(3),xend(3)
         do jc=xstart(2),xend(2)
 
-          actot = (ac1j(1)*float(icylsl(jc,ic)) &
-                  +ac1j_fs(1)*(1-float(icylsl(jc,ic))))
-          ackl_b=1.0d0/(1.0d0-actot*betadx)
+!RO       Inner cylinder row (wsl=1 no-slip, 0 free-slip)
+          wsl = float(icylsl(jc,ic))
+          acw = ac1j(1)*wsl + ac1j_fs(1)*(1.0d0-wsl)
+          apw = ap1j(1)*wsl + ap1j_fs(1)*(1.0d0-wsl)
+          amw = am1j(1)*wsl
+          rs1 = 1.0d0/(1.0d0-acw*betadx)
           ackl(1)=1.0d0
-          apkl(1)=-ap1j(1)*betadx*ackl_b
-          amkl(1)=(am1j(1)*float(icylsl(jc,ic)) + &
-           am1j_fs(1)*(1-float(icylsl(jc,ic))))
+          apkl(1)=-apw*betadx*rs1
+          amkl(1)=0.0d0
 
           do kc=2,nrm-1
             ackl_b=1.0d0/(1.0d0-ac1j(kc)*betadx)
@@ -50,10 +59,12 @@
             apkl(kc)=-ap1j(kc)*betadx*ackl_b
           enddo
 
-          actot = (ac1j(nrm)*float(ocylsl(jc,ic)) &
-                  +ac1j_fs(2)*(1-float(ocylsl(jc,ic))))
-          ackl_b=1.0d0/(1.0d0-actot*betadx)
-          amkl(nrm)=-am1j(nrm)*betadx*ackl_b
+!RO       Outer cylinder row
+          wsl = float(ocylsl(jc,ic))
+          acw = ac1j(nrm)*wsl + ac1j_fs(2)*(1.0d0-wsl)
+          amw = am1j(nrm)*wsl + am1j_fs(2)*(1.0d0-wsl)
+          rsn = 1.0d0/(1.0d0-acw*betadx)
+          amkl(nrm)=-amw*betadx*rsn
           ackl(nrm)=1.0d0
           apkl(nrm)=0.0d0
 
@@ -63,14 +74,16 @@
 
           call dgttrf(nrm,amkT,ackT,apkT,appk,ipkv,info)
 
-          ackl_b=1.0d0/(1.-ac1j(1)*betadx)
-!          dvinner_t=0.0
-          fkl(1)=(rhs(1,jc,ic)+0.5*al*dt*dvinner_t*am1j(1)/ren)*ackl_b
+!RO       Change of the inner-wall velocity over this sub-step (Crank-Nicolson
+!RO       boundary term), only where the wall is no-slip
+          amw = am1j(1)*float(icylsl(jc,ic))
+          fkl(1)=(rhs(1,jc,ic)+betadx*amw*dvinner_t)*rs1
 
-          do kc=2,nrm
+          do kc=2,nrm-1
             ackl_b=1.0d0/(1.-ac1j(kc)*betadx)
             fkl(kc)=rhs(kc,jc,ic)*ackl_b
           end do
+          fkl(nrm)=rhs(nrm,jc,ic)*rsn
 
           call dgttrs('N',nrm,1,amkT,ackT,apkT,appk,ipkv,fkl,nrm,info)
 

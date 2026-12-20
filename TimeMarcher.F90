@@ -16,10 +16,11 @@
       use decomp_2d
       implicit none
       integer :: ns
+      real :: tsub
       
       beta=dt/ren*0.5d0
 
-      call InnerCylVelocity
+      tsub=time
       call SlipBCs
 
       do ns=1,nsst                                                 
@@ -27,6 +28,10 @@
         al=alm(ns)
         ga=gam(ns)
         ro=rom(ns)
+
+!RO     inner-wall modulation for this sub-step [tsub, tsub+al*dt]
+        call InnerCylVelocity(tsub,al*dt)
+        tsub=tsub+al*dt
 
         call ExplicitTermsQT
         call ExplicitTermsQR

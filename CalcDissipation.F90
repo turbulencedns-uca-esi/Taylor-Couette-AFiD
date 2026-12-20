@@ -8,6 +8,7 @@
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
+
       subroutine CalcDissipation
       use mpih
       use param
@@ -17,9 +18,9 @@
 
       implicit none
       integer :: i,j,k
-      integer :: imm,ipp,jmm,jpp,kmm,kpp,kp
-      real :: udx3_m,udx3_c
+      integer :: im,ip,jm,jp,kmm,kpp,kp
       real :: e11,e12,e13,e22,e23,e33
+      real :: urip,urim,urjp,urjm,uzip,uzim
       real :: nute,volt, lamdissip
       real :: dissipte,my_dissipte
 
@@ -27,120 +28,87 @@
       my_dissipte = 0.0d0
 
 !
-!                      1  |         | 2
-!      dissipation:  ---- | nabla  u|
-!                     Re  |         |
+!                      1          
+!      dissipation:  ---- 2 S_ij S_ij ,  e_ii = S_ii, e_ij = 2 S_ij (i/=j)
+!                     Re          
 !
+!RO   All strain components are evaluated at the cell centre (tm,zm,rm):
+!RO   the diagonal ones with compact differences, so that e11+e22+e33 is
+!RO   exactly the discrete divergence used by the pressure solver, the
+!RO   off-diagonal ones with central differences of quantities first
+!RO   interpolated to the centre. At the first/last cell the radial
+!RO   derivatives are one-sided between cell centres (kpv/kmv, udx2mm).
+!RO   The loop runs over j outermost so that disste(k,j) needs no locking.
 
 !$OMP  PARALLEL DO &
 !$OMP& DEFAULT(none) &
 !$OMP& SHARED(xstart,xend,qt,qr,qz) &
-!$OMP& SHARED(usrc,udx2mm,g2rm) &
-!$OMP& SHARED(nthm,nzm,nrm,ren,pi,pvol) &
-!$OMP& SHARED(kpv,kmv,rm,dxz,udx2cc) &
+!$OMP& SHARED(usrc,udx2mm,udx2m) &
+!$OMP& SHARED(nthm,nrm,ren,pi,pvol) &
+!$OMP& SHARED(kpv,kmv,rm,dxz) &
 !$OMP& SHARED(disste,usrm,dxt) &
-!$OMP& PRIVATE(i,j,k,imm,ipp,jmm,jpp,kp,kpp,kmm) &
-!$OMP& PRIVATE(udx3_m,udx3_c,dissipte) &
+!$OMP& PRIVATE(i,j,k,im,ip,jm,jp,kp,kpp,kmm) &
+!$OMP& PRIVATE(dissipte,urip,urim,urjp,urjm,uzip,uzim) &
 !$OMP& PRIVATE(e11,e12,e13,e22,e23,e33) &
 !$OMP& REDUCTION(+:my_dissipte)
-      do i=xstart(3),xend(3)
-       imm= i-1
-       ipp= i+1
-       do j=xstart(2),xend(2)
-        jmm=j-1
-        jpp=j+1
+      do j=xstart(2),xend(2)
+       jm=j-1
+       jp=j+1
+       do i=xstart(3),xend(3)
+        im= i-1
+        ip= i+1
         do k=1,nrm
          kp=k+1
          kpp=kpv(k)
          kmm=kmv(k)
- 
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!           1  d u_t     u_r
-!           -  ----- +  ----                    e11
-!           r   d_t       r
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!        e11 = (1/r) d u_t/d t + u_r/r
+          e11=(qt(k,j,ip)-qt(k,j,i))*dxt*usrm(k) &
+           + (qr(k,j,i)+qr(kp,j,i))*0.5d0*usrm(k)**2
 
+!        e22 = d u_r/d r
+          e22=(qr(kp,j,i)*usrc(kp)-qr(k,j,i)*usrc(k))*udx2m(k)
 
-          e11=(qt(k,j,ipp)-qt(k,j,imm))*dxt*usrm(k)*0.5 & 
-           + qr(k,j,i)*usrc(k)**2
+!        e33 = d u_z/d z
+          e33=(qz(k,jp,i)-qz(k,j,i))*dxz
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!                 d u_t / r     1  d u_r
-!              r    -----    +  -  -----                e12
-!                   d_r         r   dt
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!        e12 = r d(u_t/r)/d r + (1/r) d u_r/d t
+          urip=(qr(k,j,ip)*usrc(k)+qr(kp,j,ip)*usrc(kp))*0.5d0
+          urim=(qr(k,j,im)*usrc(k)+qr(kp,j,im)*usrc(kp))*0.5d0
+          e12=((qt(kpp,j,i)+qt(kpp,j,ip))*usrm(kpp) &
+              -(qt(kmm,j,i)+qt(kmm,j,ip))*usrm(kmm))*0.5d0 &
+                     *udx2mm(k)*rm(k) &
+             + (urip-urim)*0.5d0*dxt*usrm(k)
 
+!        e13 = d u_t/d z + (1/r) d u_z/d t
+          uzip=(qz(k,j,ip)+qz(k,jp,ip))*0.5d0
+          uzim=(qz(k,j,im)+qz(k,jp,im))*0.5d0
+          e13=((qt(k,jp,i)+qt(k,jp,ip))-(qt(k,jm,i)+qt(k,jm,ip))) &
+                     *0.25d0*dxz &
+             + (uzip-uzim)*0.5d0*dxt*usrm(k)
 
-          e12=(qt(kpp,j,i)*usrm(kpp)-qt(kmm,j,i)*usrm(kmm)) & 
-                     *udx2mm(k)*rm(k) & 
-             + (qr(k,j,ipp)-qr(k,j,imm))*usrc(k)*dxt*0.5  
+!        e23 = d u_z/d r + d u_r/d z
+          urjp=(qr(k,jp,i)*usrc(k)+qr(kp,jp,i)*usrc(kp))*0.5d0
+          urjm=(qr(k,jm,i)*usrc(k)+qr(kp,jm,i)*usrc(kp))*0.5d0
+          e23=((qz(kpp,j,i)+qz(kpp,jp,i))-(qz(kmm,j,i)+qz(kmm,jp,i))) &
+                     *0.5d0*udx2mm(k) &
+             + (urjp-urjm)*0.5d0*dxz
 
+          dissipte = 2.0*(e11**2+e22**2+e33**2)+  &
+                     e12**2+e13**2+e23**2
 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!               d u_t        1  d u_z
-!                -----    +  -  -----                   e13
-!                d_z         r   dt
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+          my_dissipte = my_dissipte+dissipte*pvol(k)*pi
 
-
-           e13=(qt(k,jpp,i)-qt(k,jmm,i))*0.5*dxz &
-             + (qz(k,j,ipp)-qz(k,j,imm))*0.5*dxt*usrm(k)
-
-
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!             d u_r 
-!             -----                                     e22
-!              d_r 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-
-          e22=(qr(kp,j,i)*usrc(kp)-qr(kmm,j,i)*usrc(kmm))*udx2cc(k)
-
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!           d u_z         d u_r
-!           -----    +    -----                          e23
-!            d_r           d_z 
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-
-          e23=(qz(kpp,j,i)-qz(kmm,j,i))*udx2mm(k)  & 
-             + (qr(k,jpp,i)-qr(k,jmm,i))*usrc(k)*dxz*0.5
-
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!           d u_z  
-!           -----                                       e33
-!            d_z   
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-
-        e33=(qz(k,jpp,i)-qz(k,jmm,i))*dxz*0.5
-
-
-
-       dissipte = 2.0*(e11**2+e22**2+e33**2)+  &
-               e12**2+e13**2+e23**2
-
-
-       my_dissipte = my_dissipte+dissipte*pvol(k)*pi
- 
-!$OMP CRITICAL
-       disste(k,j) =  disste(k,j) + dissipte / ren / real(nthm) 
-!$OMP END CRITICAL
+          disste(k,j) =  disste(k,j) + dissipte / ren / real(nthm) 
 
        end do
        end do
        end do
 !$OMP  END PARALLEL DO
 
-
       call MpiSumRealScalar(my_dissipte)
 
       volt = pi*(rext**2-rint**2)
-
       lamdissip =  4.0*rext**2*rint**2/((rext+rint)**2)* & 
                (((virotint/rint-virotext/rext)/ & 
                  (rext-rint))**2)

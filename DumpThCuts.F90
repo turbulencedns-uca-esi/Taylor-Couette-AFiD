@@ -34,7 +34,9 @@
          do k=1,nrm
            if(i.eq.1) then
             vtcc(k,j) = vtcc(k,j)+qt(k,j,i)
-            vrcc(k,j) = vrcc(k,j)+qr(k,j,i)*usrc(k)
+!RO         u_r interpolated to the cell centre rm(k), like the r-cuts
+            vrcc(k,j) = vrcc(k,j)+(qr(k,j,i)*usrc(k) &
+                                  +qr(k+1,j,i)*usrc(k+1))*0.5d0
             vzcc(k,j) = vzcc(k,j)+qz(k,j,i)
            end if
           enddo
@@ -56,7 +58,7 @@
        dsetnam=trim('vt')
        call HdfWriteSerialReal2D(filnamvt,dsetnam,nrm,nzm,vtcc)
 
-       filnamvr='thcut/slabvt_'//ipfi//'.h5'
+       filnamvr='thcut/slabvr_'//ipfi//'.h5'
        dsetnam=trim('vr')
        call HdfWriteSerialReal2D(filnamvr,dsetnam,nrm,nzm,vrcc)
 

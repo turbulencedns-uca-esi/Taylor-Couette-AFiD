@@ -45,7 +45,7 @@
       subroutine CloseLogs
       implicit none
 
-      close(91)
+      close(92)
       close(95)
       close(97)
       close(98)

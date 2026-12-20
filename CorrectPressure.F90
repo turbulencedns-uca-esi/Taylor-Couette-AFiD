@@ -20,7 +20,11 @@
 !
 !     p^{n+1} = p^{n} + phi^{n+1} - b * Nabla^2 phi^{n+1}
 !
-      be=beta
+!RO   b = al*beta, the coefficient of the implicit operator (1 - al*beta*L)
+!RO   of this sub-step. It used to be beta alone; the mismatch made a
+!RO   divergence-free 2*dz checkerboard of u_z in the wall cells grow on
+!RO   stretched grids (ISTR=4,6), strongest at low Re and large dt.
+      be=al*beta
 !$OMP  PARALLEL DO &
 !$OMP& DEFAULT(none) &
 !$OMP& SHARED(pr,dph,be,amph,acph,apph,udx1qm) &
@@ -37,7 +41,9 @@
         do kc=1,nrm
          kp=kpv(kc)
          km=kmv(kc)
-         amm=apph(kc)
+!RO      lower neighbour coefficient is amph (was apph: wrong radial
+!RO      Laplacian, with a spurious be*apph(1)*dph term at the inner wall)
+         amm=amph(kc)
          acc=acph(kc)
          app=apph(kc)
          pr(kc,jc,ic)=pr(kc,jc,ic)+dph(kc,jc,ic)-be*( &

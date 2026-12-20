@@ -59,7 +59,8 @@
       qrrmsinst = qrrmsinst / (float(nthm)*float(nzm)*volt)
       qzrmsinst = qzrmsinst / (float(nthm)*float(nzm)*volt)
        
- 546   format(4(1x,e14.6))
+!RO   es..e3: e14.6 dropped the "E" for exponents below -99
+ 546   format(4(1x,es16.8e3))
 
       if (ismaster) write(95,546) time, vmax(1), vmax(2), vmax(3)
       if (ismaster) write(98,546) time,qtrmsinst,qrrmsinst,qzrmsinst

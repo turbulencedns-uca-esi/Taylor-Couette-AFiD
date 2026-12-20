@@ -44,7 +44,8 @@
 !RO   Inner cylinder
       kc=1
       kpp=2
-      app=ap1j(kc)
+      app=(ap1j(kc)*float(icylsl(jc,ic)) +  &
+           ap1j_fs(1)*(1-float(icylsl(jc,ic))))
       acc=(ac1j(kc)*float(icylsl(jc,ic)) +  &
            ac1j_fs(1)*(1-float(icylsl(jc,ic))))
       amm=(am1j(kc)*float(icylsl(jc,ic)) +  &
@@ -94,7 +95,8 @@
 
         kc=nrm
         kmm=nrm-1
-        amm=am1j(kc)
+        amm=(am1j(kc)*float(ocylsl(jc,ic)) + &
+             am1j_fs(2)*(1-float(ocylsl(jc,ic))))
         app=(ap1j(kc)*float(ocylsl(jc,ic)) + & 
              ap1j_fs(2)*(1-float(ocylsl(jc,ic))))
         acc=(ac1j(kc)*float(ocylsl(jc,ic)) + & 
