@@ -29,7 +29,8 @@
         ip=i+1
         do j=xstart(2),xend(2)
           do k=1,nrm
-           kp = kpv(k)
+!RO        u_r at the cell centre needs qr(k+1), also for k=nrm (qr(nr)=0)
+           kp = k+1
            vt_me(k,j) = vt_me(k,j) + qt(k,j,i)*usnthm
            vr_me(k,j) = vr_me(k,j) + qr(k,j,i)*usnthm*usrc(k)
            vz_me(k,j) = vz_me(k,j) + qz(k,j,i)*usnthm
@@ -55,7 +56,7 @@
 
            vtvz_me(k,j) = vtvz_me(k,j) +  &
                (qt(k,j,i)+qt(k,j,i+1)) &
-              *(qz(k,j,i)+qr(k,j+1,i))*usnthm*0.25
+              *(qz(k,j,i)+qz(k,j+1,i))*usnthm*0.25
 
            vrvz_me(k,j) = vrvz_me(k,j) +  &
                (qz(k,j,i)+qz(k,j+1,i)) &

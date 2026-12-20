@@ -8,12 +8,18 @@
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      subroutine InnerCylVelocity
+!RO   Inner-wall modulation u_w(t) = VIROTINT + AMPL_PERT*sin(2 pi FREQ_PERT t)
+!RO   for the sub-step that starts at tsub and lasts dtsub:
+!RO     vinner_t  = modulation at the start of the sub-step (explicit part)
+!RO     dvinner_t = its change over the sub-step (Crank-Nicolson boundary term)
+
+      subroutine InnerCylVelocity(tsub,dtsub)
       use param
       implicit none
+      real, intent(in) :: tsub, dtsub
 
-      vinner_t = sizepert*sin(2.*pi*omegapert*time) 
-      dvinner_t= 2.*pi*omegapert*sizepert*cos(2.*pi*omegapert*time)*dt
-       
+      vinner_t = sizepert*sin(2.*pi*omegapert*tsub)
+      dvinner_t= sizepert*sin(2.*pi*omegapert*(tsub+dtsub)) - vinner_t
+
       return
       end

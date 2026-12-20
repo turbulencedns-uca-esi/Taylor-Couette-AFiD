@@ -136,6 +136,16 @@
          amphT=amphj(2:nrm)
          apphT=apphj(1:(nrm-1))
 
+!RO      The (0,0) Fourier mode has Neumann conditions at both walls, so its
+!RO      matrix is singular (constants are in the null space) and the last
+!RO      pivot is pure round-off. Replace the last (redundant) equation by
+!RO      dph(nrm)=0, which fixes the free constant without changing gradients.
+         if(i.eq.1.and.j.eq.1) then
+          amphT(nrm-1)=(0.d0,0.d0)
+          acphT(nrm)=(1.d0,0.d0)
+          drhs(nrm)=(0.d0,0.d0)
+         endif
+
          call zgttrf(nrm, amphT, acphT, apphT, appph, phpiv, info)
 
          call zgttrs('N',nrm,1,amphT,acphT,apphT,appph,phpiv,drhs, &

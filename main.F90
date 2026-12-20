@@ -53,7 +53,7 @@
 
       write(6,112) alx3/(rext-rint)
   112 format(//,20x,'TAYLOR-COUETTE',//,10x, &
-       'with aspect-ratio:  D/H = ',f5.2)
+       'with aspect ratio Gamma = L_z/d = ',f8.3)
       write(6,142) 
   142 format(//,8x,'Axial periodicity boundary condition')
 !RO   Re_s = |u_i-u_o| d/nu, R_Omega = 2 Omega_rf d/(u_i-u_o), ROTP = 2 Omega_rf
@@ -179,12 +179,12 @@
           else
             dt=dtmin
           endif
-            if(dt.lt.dtmin) errorcode = 166
+            if(.not.(dt.ge.dtmin)) errorcode = 166
         else  
 !RO    fixed time-step dt = DTMAX; stop if the CFL exceeds CFLLIM
           dt=dtmax
           instCFL=instCFL*dt
-          if(instCFL.gt.cfllim) errorcode = 165
+          if(.not.(instCFL.le.cfllim)) errorcode = 165
         endif
 
        call TimeMarcher
@@ -193,7 +193,8 @@
 
         if(ntime.eq.1.or.mod(time,tout).lt.dt) then
           call CalcVelocityStats
-          if(vmax(1).gt.limitVel.and.vmax(2).gt.limitVel) errorcode = 266
+!RO       any component above VMAX (written so that NaN also triggers it)
+          if(.not.(maxval(vmax).le.limitVel)) errorcode = 266
 
           call CalcMaxCFL(instCFL)
           call CheckDivergence(dmax)
@@ -214,7 +215,7 @@
 
             if(.not.variabletstep) instCFL=instCFL*dt
 
-            if(abs(dmax).gt.resid) errorcode = 169
+            if(.not.(abs(dmax).le.resid)) errorcode = 169
        end if
 
        if(time.gt.tmax) errorcode=333

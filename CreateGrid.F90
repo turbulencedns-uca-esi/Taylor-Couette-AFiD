@@ -19,7 +19,7 @@
       real :: x3,etain,delet
       real:: a22,a22m,a22p
       real :: apjjc, amjjc
-      real :: urpp, urpc, ugmm
+      real :: urpp, urpc, ugmm, urmm
 
       pi=2.d0*asin(1.d0)
 
@@ -148,8 +148,12 @@
         g2rcc(k) = (rc(k+1)-rc(k-1))*dxr
       end do
 
+!RO   One-sided at the outer cell, as at the inner one (g2rmm(nrm) used to
+!RO   be computed with rm(nr), which is not defined, i.e. 0)
+      g2rmm(nrm) =(rm(nrm)-rm(nrm-1))*dxr
+
       g2rc(nr)=(rc(nr)-rc(nrm))*dxr
-      g2rmm(nr) =(rm(nr)-rm(nrm))*dxr
+      g2rmm(nr) =(rm(nrm)-rm(nrm-1))*dxr
       g2rcc(nr) =(rc(nr)-rc(nrm))*dxr
 
 
@@ -215,9 +219,13 @@
       ac1j(kc)=-2.*apjjc-amjjc-1./rm(kc)**2
       am1j(kc)=amjjc
 
-      ap1j_fs(1)=0.
-      ac1j_fs(1)=-amjjc
-      am1j_fs(1)=amjjc
+!RO   Free-slip (zero shear stress r d(u_t/r)/dr = 0) at the outer wall,
+!RO   written in the (1/r^2) d/dr (r^3 d(u_t/r)/dr) form like the inner wall.
+!RO   (These used to be stored in index 1 and then overwritten below.)
+      urmm= 1./(g2rm(kc)*g2rc(kc))
+      ap1j_fs(2)=0.
+      ac1j_fs(2)= - rc(kc)**3/rm(kc)**3*dxrq*urmm
+      am1j_fs(2)= rc(kc)**3/(rm(kc)**2*rm(kc-1))*dxrq*urmm
 
 
 !

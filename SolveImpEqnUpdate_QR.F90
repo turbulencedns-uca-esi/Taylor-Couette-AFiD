@@ -24,14 +24,19 @@
 
       betadx=beta*al
 
+!RO   Same radial operator (ap2je,ac2je,am2je) as the explicit part in
+!RO   ImplicitAndUpdateQR. The solve used to use ap2j,ac2j,am2j, a different
+!RO   (also second-order) discretisation, so the Crank-Nicolson step mixed two
+!RO   operators: an O(dt) error in time.
+
       amkl(1)=0.d0
       apkl(1)=0.d0
       ackl(1)=1.d0
       do kc=2,nrm
-        ackl_b=1.0d0/(1.0d0-ac2j(kc)*betadx)
-        amkl(kc)=-am2j(kc)*betadx*ackl_b
+        ackl_b=1.0d0/(1.0d0-ac2je(kc)*betadx)
+        amkl(kc)=-am2je(kc)*betadx*ackl_b
         ackl(kc)=1.0d0
-        apkl(kc)=-ap2j(kc)*betadx*ackl_b
+        apkl(kc)=-ap2je(kc)*betadx*ackl_b
       enddo
       amkl(nr)=0.d0
       apkl(nr)=0.d0
@@ -46,14 +51,14 @@
 !$OMP  PARALLEL DO &
 !$OMP& DEFAULT(none) &
 !$OMP& SHARED(xstart,xend,nrm,rhs) &
-!$OMP& SHARED(ac2j,amkT,ackT,apkT,appk) &
+!$OMP& SHARED(ac2je,amkT,ackT,apkT,appk) &
 !$OMP& SHARED(ipkv,qr,betadx,nr) &
 !$OMP& PRIVATE(ic,jc,kc,ackl_b,fkl,info)
       do ic=xstart(3),xend(3)
           do jc=xstart(2),xend(2)
             fkl(1)= 0.d0
           do kc=2,nrm
-            ackl_b=1.0d0/(1.0d0-ac2j(kc)*betadx)
+            ackl_b=1.0d0/(1.0d0-ac2je(kc)*betadx)
             fkl(kc) = rhs(kc,jc,ic)*ackl_b
           enddo
             fkl(nr)= 0.d0

@@ -46,8 +46,9 @@
       points_moved=floor(anglemoved*dxt)
 
       do i=1,nthm
-       thdispl(i)=mod(i+points_moved,nthm)
-       if(thdispl(i).eq.0) thdispl(i)=nthm
+!RO    modulo (not mod) so that a negative shift (wall moving towards -theta)
+!RO    stays in 1..nthm
+       thdispl(i)=modulo(i+points_moved-1,nthm)+1
       end do
 
 !      write(*,*) points_moved,thdispl(1)
@@ -55,12 +56,14 @@
       if(ntot.ne.0) then
       icylsl=0
 
-      ntpoint= nthm/ntott
-      nzpoint= nzm/ntotz
-
-      m1= float(minstrt)/float(minstrz)*float(nzm)/float(nthm)
-      y1= float(nzm)/float(ntotz)
-      x1= float(nthm)/float(ntott)
+!RO   (integer divisions nthm/ntott and nzm/ntotz removed: unused, and a
+!RO    division by zero when only one of MINSTRT, MINSTRZ is non-zero)
+      m1=0.; y1=0.; x1=0.
+      if(ntotz.ne.0) then
+       m1= float(minstrt)/float(minstrz)*float(nzm)/float(nthm)
+       y1= float(nzm)/float(ntotz)
+      endif
+      if(ntott.ne.0) x1= float(nthm)/float(ntott)
 
       if ((acute.eq.1).and.(ntotz.ne.0)) then
               limit1= -ntott

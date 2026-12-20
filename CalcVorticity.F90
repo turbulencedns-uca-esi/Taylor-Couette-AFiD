@@ -73,8 +73,9 @@
                -(qt(kmm,jc,ic)+qt(kmm,jc,ip))*rm(kmm)) & 
                *0.5*udx2mm(kc)*usrm(kc)
 
+!RO   (1/r) d u_r/d t: the 1/r factor was missing
        durdt = ((qr(kc,jc,ip)*usrc(kc)+qr(kp,jc,ip)*usrc(kp)) & 
-               -(qr(kc,jc,im)*usrc(kc)+qr(kp,jc,im)*usrc(kp)))*dxt*0.25 
+               -(qr(kc,jc,im)*usrc(kc)+qr(kp,jc,im)*usrc(kp)))*dxt*0.25*usrm(kc)
 
        vortz(kc,jc,ic) = dutdr - durdt
 

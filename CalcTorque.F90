@@ -22,12 +22,27 @@
       real anusslow, grtlow
       real anussup, grtup
       real del, deln,jlam, jlami
+      real rlow, rup, omwi, omwo
  
+!RO   Torque from the wall shear, -nu r^3 d(u_t/r)/dr, using the one-sided
+!RO   difference between the wall and the first cell centre, evaluated with
+!RO   r^3 at their midpoint. This is exact for a linear viscous sublayer and
+!RO   accurate to O(dr^2) for the laminar profile. (The previous formula
+!RO   differenced the wall value against the average of the first two cells and
+!RO   used rc(2)^3: on stretched grids that point is not where the formula
+!RO   assumed, which overestimated Nu by ~1% (ISTR=6) at any resolution.)
+
       reninv = 1.0/ren
       anusslow = 0.d0
-      del  = -1.0/(rc(2)-rc(1))
+      del  = -1.0/(rm(1)-rc(1))
+      rlow = 0.5d0*(rc(1)+rm(1))
       anussup = 0.d0
-      deln = -1.0/(rc(nr)-rc(nrm))
+      deln = -1.0/(rc(nr)-rm(nrm))
+      rup  = 0.5d0*(rc(nr)+rm(nrm))
+
+!RO   wall angular velocities (inner one including the modulation)
+      omwi = (virotint+sizepert*sin(2.*pi*omegapert*time))*usrc(1)
+      omwo = virotext*usrc(nr)
 
       jlam=2.0*rint*rint*rext*rext*(virotint/rint & 
             -virotext/rext)/(rext*rext-rint*rint)*reninv
@@ -35,17 +50,15 @@
 
       do i=xstart(3),xend(3)
       do j = xstart(2),xend(2)
-          grtlow = ((qt(2,j,i)*usrm(2)+qt(1,j,i)*usrm(1))*0.5d0 &
-                    -virotint*usrc(1))*del
+          grtlow = (qt(1,j,i)*usrm(1)-omwi)*del
           anusslow = anusslow + grtlow*icylsl(j,i)
-          grtup = (virotext*usrc(nr) & 
-       -(qt(nrm-1,j,i)*usrm(nrm-1)+qt(nrm,j,i)*usrm(nrm))*0.5d0)*deln
+          grtup = (omwo-qt(nrm,j,i)*usrm(nrm))*deln
           anussup = anussup + grtup*ocylsl(j,i)
        end do
       end do
 
-      anusslow = anusslow * rc(2)**3 * reninv * jlami
-      anussup = anussup * rc(nrm)**3 * reninv * jlami
+      anusslow = anusslow * rlow**3 * reninv * jlami
+      anussup = anussup * rup**3 * reninv * jlami
  
       call MpiSumRealScalar(anusslow)
       call MpiSumRealScalar(anussup)
@@ -56,9 +69,8 @@
 
       if(ismaster) write(97,546) time, anusslow, anussup
 
- 546  format(3(1x,e14.6))
+!RO   es..e3: e14.6 dropped the "E" for exponents below -99 (e.g. 0.17-279)
+ 546  format(3(1x,es16.8e3))
 
       return
       end
-
-

@@ -38,6 +38,9 @@
       call decomp_2d_fft_finalize
       call decomp_2d_finalize
       call CloseLogs
+!RO   MPI_INIT is called in decomp_2d_init but nothing called MPI_FINALIZE,
+!RO   so mpirun reported every normal stop as an abnormal termination
+      call MPI_FINALIZE(ierr)
 
       endif
 
