@@ -23,6 +23,9 @@
         real      :: ren, romeg, dtmin,limitVel
         real      :: tframe2d,tframe3d,walltimemax
         real      :: omegapert, sizepert
+!       Rotating-frame (Re_s, R_Omega) formulation, optional bou.in block
+        integer   :: irotframe = 0
+        real      :: res_in, romega_in
 !=================================================
 !       end of input file
 !=================================================

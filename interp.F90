@@ -1,298 +1,254 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!                                                         ! 
+!                                                         !
 !    FILE: interp.F90                                     !
-!    CONTAINS: subroutine interp,gridnew,interptrilin     !
-!                                                         ! 
-!    PURPOSE: Trilinear interpolation to a new grid for   !
-!     continuation files.                                 !
+!    CONTAINS: subroutine InterpContinua, ReadOldBlock,   !
+!              gridnew                                    !
+!                                                         !
+!    PURPOSE: Trilinear interpolation of continuation     !
+!     files to a new grid.                                !
+!                                                         !
+!    Staggering (same as the solver):                     !
+!      qt: theta faces tc,   z centres zm, r centres rm   !
+!      qr: theta centres tm, z centres zm, r faces rc     !
+!      qz: theta centres tm, z faces zc,   r centres rm   !
+!    theta and z are uniform and periodic: each rank      !
+!    reads exactly the old planes it needs (with wrap-    !
+!    around), so there is no halo extrapolation and the   !
+!    result does not depend on the domain decomposition.  !
+!    Any resolution ratio works.                          !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      subroutine interp(arrold,arrnew,ntho,nzo,nro, &
-       istro3,stro3,intvar,xs2o,xe2o,xs3o,xe3o)
+      subroutine InterpContinua(intvar,ntho,nzo,nro,istro,stro)
       use param
       use mpih
+      use local_arrays, only: qt,qr,qz
       use decomp_2d, only: xstart,xend
       implicit none
-      integer :: istro3
-      real :: stro3, thmax
-      integer,intent(in) :: intvar,nzo,nro,ntho
-      integer,intent(in) :: xs2o,xe2o,xs3o,xe3o
- 
-      real,intent(out),dimension(1:nr,xstart(2):xend(2), &
-       xstart(3):xend(3)) :: arrnew
-      real,dimension(0:nro+1,xs2o-1:xe2o+1,xs3o-1:xe3o+1) :: arrold
-      real,dimension(0:ntho+1) :: tcold,tmold
-      real,dimension(1:nth) :: tcnew,tmnew
-      real,dimension(0:nzo+1) :: zcold,zmold
-      real,dimension(1:nz) :: zcnew,zmnew
-      real,dimension(0:nro+1) :: rcold,rmold
-      real,dimension(1:nr) :: rcnew,rmnew
+      integer, intent(in) :: intvar,ntho,nzo,nro,istro
+      real, intent(in) :: stro
 
-      real, dimension(0:ntho+1) :: xold
-      real, dimension(0:nzo+1) :: yold
-      real, dimension(0:nro+1) :: zold
-      real, dimension(1:nth) :: xnew
-      real, dimension(1:nz) :: ynew
-      real, dimension(1:nr) :: znew
+      integer :: nthom,nzom,nv,i,j,k,l,m,kk,llo,lhi,mlo,mhi
+      real :: offt,offz,dto,dzo,dtn,dzn,thmax,s,wt,wz,wr
+      real :: rcold(nro),rmold(nro),rold(nro)
+      real :: rcnew(nr),rmnew(nr),rnew(nr)
+      integer :: lt(xstart(3):xend(3)), lz(xstart(2):xend(2)), kr(nr)
+      real :: at(xstart(3):xend(3)), az(xstart(2):xend(2)), ar(nr)
+      real, allocatable :: arrold(:,:,:), arrnew(:,:,:)
+      character*70 :: filnam
 
-      real :: bn(6),an(8)
+      nthom = ntho-1
+      nzom  = nzo-1
+      thmax = 2.d0*pi/lamb
+      dto = thmax/real(nthom)
+      dtn = thmax/real(nthm)
+      dzo = alx3/real(nzom)
+      dzn = alx3/real(nzm)
 
-      real :: bix1,bix2,biy1,biy2,biz1,biz2,bix,biy,biz
-      integer :: j,k,i,l
-      real :: sfcf,sfff,sccf,scff,sfcc,sffc,sccc,scfc
-      integer :: bici,bifi,bicj,bifj,bick,bifk
-
-!EP   Create old grid
-      pi=2.d0*asin(1.d0)
-
-      thmax=2.0*pi/lamb
-
-      call gridnew(ntho,0.0d0,thmax,0,1.0,tcold(1:ntho),tmold(1:ntho))
-      call gridnew(nzo,0.0d0,alx3,0,1.0,zcold(1:nzo),zmold(1:nzo))
-      call gridnew(nro,rint,rext,istro3,stro3,rcold(1:nro),rmold(1:nro))
-
-!EP   2nd order extrapolation of grid
-      tcold(0) = 2*tcold(1)-tcold(2)
-      tcold(ntho+1) = 2*tcold(ntho)-tcold(ntho-1)
-      tmold(0) = 2*tmold(1)-tmold(2)
-      tmold(ntho+1) = 2*tmold(ntho)-tmold(ntho-1)
-
-      zcold(0) = 2*zcold(1)-zcold(2)
-      zcold(nzo+1) = 2*zcold(nzo)-zcold(nzo-1)
-      zmold(0) = 2*zmold(1)-zmold(2)
-      zmold(nzo+1) = 2*zmold(nzo)-zmold(nzo-1)
-
-      rcold(0) = 2*rcold(1)-rcold(2)
-      rcold(nro+1) = 2*rcold(nro)-rcold(nro-1)
-      rmold(0) = 2*rmold(1)-rmold(2)
-      rmold(nro+1) = 2*rmold(nro)-rmold(nro-1)
-
-!EP   Create new grid
-      call gridnew(nth,0.0d0,thmax,0,1.0,tcnew,tmnew)
-      call gridnew(nz,0.0d0,alx3,0,1.0,zcnew,zmnew)
-      call gridnew(nr,rint,rext,istr,str,rcnew,rmnew)
-      
       select case (intvar)
-          case (1)
-             xold=tcold
-             yold=zmold
-             zold=rmold
-             xnew=tcnew
-             ynew=zmnew
-             znew=rmnew
-          case (2)
-             xold=tmold
-             yold=zcold
-             zold=rmold
-             xnew=tmnew
-             ynew=zcnew
-             znew=rmnew
-          case (3)
-             xold=tmold
-             yold=zmold
-             zold=rcold
-             xnew=tmnew
-             ynew=zmnew
-             znew=rcnew
-          case (4)
-             xold=tmold
-             yold=zmold
-             zold=rmold
-             xnew=tmnew
-             ynew=zmnew
-             znew=rmnew
+        case (1)
+          offt = 0.d0
+          offz = 0.5d0
+          filnam = trim('continua_qt.h5')
+        case (2)
+          offt = 0.5d0
+          offz = 0.5d0
+          filnam = trim('continua_qr.h5')
+        case (3)
+          offt = 0.5d0
+          offz = 0.d0
+          filnam = trim('continua_qz.h5')
       end select
 
-!EP   Extrapolate halo
+!     Radial grids: old one with the old stretching, new one as in CreateGrid
+      call gridnew(nro,rint,rext,istro,stro,rcold,rmold)
+      call gridnew(nr,rint,rext,istr,str,rcnew,rmnew)
+      if (intvar.eq.2) then
+        rold = rcold
+        rnew = rcnew
+        nv = nro          ! qr: rc(1)..rc(nr), walls included
+      else
+        rold = rmold
+        rnew = rmnew
+        nv = nro-1        ! qt,qz: rm(1)..rm(nrm), nr is unused padding
+      end if
 
-      do i=xs3o,xe3o
-        do j=xs2o,xe2o
-          arrold(0    ,j,i)=2.0*arrold(1  ,j,i)-arrold(2,j,i)
-          arrold(nro+1,j,i)=2.0*arrold(nro,j,i)-arrold(nro-1,j,i)
-        enddo
-      enddo
+!     Radial bracket kr(k) <= r < kr(k)+1, linear extrapolation beyond ends
+      do k=1,nr
+        kk = 1
+        do while (kk.lt.nv-1 .and. rold(kk+1).le.rnew(k))
+          kk = kk+1
+        end do
+        kr(k) = kk
+        ar(k) = (rnew(k)-rold(kk))/(rold(kk+1)-rold(kk))
+      end do
 
-      do j=xs2o,xe2o
-        do k=1,nro
-          arrold(k,j,xs3o-1)=2.0*arrold(k,j,xs3o)-arrold(k,j,xs3o+1)
-          arrold(k,j,xe3o+1)=2.0*arrold(k,j,xe3o)-arrold(k,j,xe3o-1)
-        enddo
-      enddo
-
-      do i=xs3o,xe3o
-        do k=1,nro
-          arrold(k,xs2o-1,i)=2.0*arrold(k,xs2o,i)-arrold(k,xs2o+1,i)
-          arrold(k,xe2o+1,i)=2.0*arrold(k,xe2o,i)-arrold(k,xe2o-1,i)
-        enddo
-      enddo
-
-
-!EP   INTERP
+!     Periodic uniform directions: position x = (i-1+off)*dnew
+!     -> continuous old index s = x/dold - off (0-based), unwrapped
       do i=xstart(3),xend(3)
-       do j=xstart(2),xend(2)
-        do k=1,nr
-!    Find nearest grid value
-      bix=xnew(i)
-      biy=ynew(j)
-      biz=znew(k)
+        s = (real(i-1)+offt)*dtn/dto - offt
+        lt(i) = floor(s) + 1
+        at(i) = s - real(floor(s))
+      end do
+      do j=xstart(2),xend(2)
+        s = (real(j-1)+offz)*dzn/dzo - offz
+        lz(j) = floor(s) + 1
+        az(j) = s - real(floor(s))
+      end do
+      llo = minval(lt)
+      lhi = maxval(lt)+1
+      mlo = minval(lz)
+      mhi = maxval(lz)+1
 
-      bifi=ntho-1
-      bici=ntho
-      do l=1,ntho
-      if(xold(l).ge.bix) then
-      bifi=l-1
-      bici=l
-      goto 10
-      endif
-      enddo
-10    continue
+      allocate(arrold(1:nro,mlo:mhi,llo:lhi))
+      call ReadOldBlock(filnam,nro,nzom,nthom,llo,lhi,mlo,mhi,arrold)
 
-      bifj=nzo-1
-      bicj=nzo
-      do l=1,nzo
-      if(yold(l).ge.biy) then
-      bifj=l-1
-      bicj=l
-      goto 20
-      endif
-      enddo
-20    continue
+      allocate(arrnew(1:nr,xstart(2):xend(2),xstart(3):xend(3)))
+      do i=xstart(3),xend(3)
+        l  = lt(i)
+        wt = at(i)
+        do j=xstart(2),xend(2)
+          m  = lz(j)
+          wz = az(j)
+          do k=1,nr
+            kk = kr(k)
+            wr = ar(k)
+            arrnew(k,j,i) = (1.d0-wt)*( &
+               (1.d0-wz)*((1.d0-wr)*arrold(kk,m,l)+wr*arrold(kk+1,m,l)) &
+              +      wz *((1.d0-wr)*arrold(kk,m+1,l)+wr*arrold(kk+1,m+1,l))) &
+              +      wt *( &
+               (1.d0-wz)*((1.d0-wr)*arrold(kk,m,l+1)+wr*arrold(kk+1,m,l+1)) &
+              +      wz *((1.d0-wr)*arrold(kk,m+1,l+1)+wr*arrold(kk+1,m+1,l+1)))
+          end do
+        end do
+      end do
 
-      bifk=nro-1
-      bick=nro
-      do l=1,nro
-      if(zold(l).ge.biz) then
-      bifk=l-1
-      bick=l
-      goto 30
-      endif
-      enddo
-30    continue
+      select case (intvar)
+        case (1)
+          qt(1:nr,xstart(2):xend(2),xstart(3):xend(3)) = arrnew
+        case (2)
+          qr(1:nr,xstart(2):xend(2),xstart(3):xend(3)) = arrnew
+          qr(1,:,:)  = 0.d0
+          qr(nr,:,:) = 0.d0
+        case (3)
+          qz(1:nr,xstart(2):xend(2),xstart(3):xend(3)) = arrnew
+      end select
 
-!EP   Define
-      bix1 = xold(bifi) 
-      bix2 = xold(bici)
-      biy1 = yold(bifj) 
-      biy2 = yold(bicj)
-      biz1 = zold(bifk) 
-      biz2 = zold(bick)
+      deallocate(arrold,arrnew)
 
-!EP   Send data
+      return
+      end subroutine InterpContinua
 
-       sfcf = arrold(bifk,bicj,bifi)
-       sfff = arrold(bifk,bifj,bifi)
-       sccf = arrold(bifk,bicj,bici)
-       scff = arrold(bifk,bifj,bici)
+!==================================================
 
-       sfcc = arrold(bifk,bicj,bifi)
-       sffc = arrold(bifk,bifj,bifi)
-       sccc = arrold(bifk,bicj,bici)
-       scfc = arrold(bifk,bifj,bici)
+!     Read old planes l=llo..lhi (theta) and m=mlo..mhi (z), unwrapped indices,
+!     mapped periodically onto the file (dims nro x nzom x nthom).
+!     Independent (non-collective) reads: ranks may need different numbers.
 
-       an(1) = sfcf
-       an(2) = sfff
-       an(3) = sccf
-       an(4) = scff
-       an(5) = sfcc
-       an(6) = sffc
-       an(7) = sccc
-       an(8) = scfc
-       bn(1) = bix1
-       bn(2) = bix2
-       bn(3) = biy1
-       bn(4) = biy2
-       bn(5) = biz1
-       bn(6) = biz2
-       call interptrilin(bix,biy,biz,an,bn,arrnew(k,j,i))
-
-        enddo
-       enddo
-      enddo
-
-      end
-
-      subroutine interptrilin(bix,biy,biz,an,bn,ans)
+      subroutine ReadOldBlock(filnam,nro,nzom,nthom,llo,lhi,mlo,mhi,arr)
+      use hdf5
+      use mpih
       implicit none
-      
-      real, intent(in) :: bix,biy,biz
-      real,intent(in) :: bn(6),an(8)
-      real, intent(out) :: ans
+      character*70, intent(in) :: filnam
+      integer, intent(in) :: nro,nzom,nthom,llo,lhi,mlo,mhi
+      real, intent(out) :: arr(1:nro,mlo:mhi,llo:lhi)
 
-      real :: bix1,bix2,biy1,biy2,biz1,biz2
-      real :: afifjck,acifjck,aficjck,acicjck
-      real :: afifjfk,acifjfk,aficjfk,acicjfk,dxdydz
-      
+      integer(HID_T) :: file_id,dset,fspace,mspace,plist
+      integer(HSIZE_T) :: cnt(3)
+      integer(HSIZE_T) :: off(3)
+      integer :: hdf_error,l,m,g,gz,n
+      real, allocatable :: buf(:,:,:)
 
-      aficjfk = an(1)
-      afifjfk = an(2)
-      acicjfk = an(3)
-      acifjfk = an(4)
-      aficjck = an(5)
-      afifjck = an(6)
-      acicjck = an(7)
-      acifjck = an(8)
-      
-      bix1 = bn(1)
-      bix2 = bn(2)
-      biy1 = bn(3)
-      biy2 = bn(4)
-      biz1 = bn(5)
-      biz2 = bn(6)
+      call h5pcreate_f(H5P_FILE_ACCESS_F,plist,hdf_error)
+      call h5pset_fapl_mpio_f(plist,MPI_COMM_WORLD,MPI_INFO_NULL, &
+           hdf_error)
+      call h5fopen_f(filnam,H5F_ACC_RDONLY_F,file_id,hdf_error, &
+           access_prp=plist)
+      call h5pclose_f(plist,hdf_error)
+      call h5dopen_f(file_id,'var',dset,hdf_error)
+      call h5dget_space_f(dset,fspace,hdf_error)
 
-      dxdydz = 1.0/((bix2-bix1)*(biy2-biy1)*(biz2-biz1))
+      do l=llo,lhi
+        g = modulo(l-1,nthom)+1
+        m = mlo
+        do while (m.le.mhi)
+          gz = modulo(m-1,nzom)+1
+          n  = min(mhi-m+1, nzom-gz+1)
+          cnt = (/ int(nro,HSIZE_T), int(n,HSIZE_T), int(1,HSIZE_T) /)
+          off = (/ int(0,HSIZE_T), int(gz-1,HSIZE_T), int(g-1,HSIZE_T) /)
+          call h5sselect_hyperslab_f(fspace,H5S_SELECT_SET_F,off,cnt, &
+               hdf_error)
+          call h5screate_simple_f(3,cnt,mspace,hdf_error)
+          allocate(buf(nro,n,1))
+          call h5dread_f(dset,H5T_NATIVE_DOUBLE,buf,cnt,hdf_error, &
+               file_space_id=fspace,mem_space_id=mspace)
+          arr(1:nro,m:m+n-1,l) = buf(:,:,1)
+          deallocate(buf)
+          call h5sclose_f(mspace,hdf_error)
+          m = m+n
+        end do
+      end do
 
-      ans = (aficjfk*(bix2-bix)*(biy-biy1)*(biz2-biz) &
-            +afifjfk*(bix2-bix)*(biy2-biy)*(biz2-biz) &
-            +acicjfk*(bix-bix1)*(biy-biy1)*(biz2-biz) &
-            +acifjfk*(bix-bix1)*(biy2-biy)*(biz2-biz) &
-            +aficjck*(bix2-bix)*(biy-biy1)*(biz-biz1) &
-            +afifjck*(bix2-bix)*(biy2-biy)*(biz-biz1) &
-            +acicjck*(bix-bix1)*(biy-biy1)*(biz-biz1) &
-            +acifjck*(bix-bix1)*(biy2-biy)*(biz-biz1) &
-            )*dxdydz
+      call h5sclose_f(fspace,hdf_error)
+      call h5dclose_f(dset,hdf_error)
+      call h5fclose_f(file_id,hdf_error)
 
-      end
+      return
+      end subroutine ReadOldBlock
+
+!==================================================
+
+!     Radial grid, identical to CreateGrid for istr = 0, 4, 6.
+!     rm(n) is a ghost point outside the outer wall.
 
       subroutine gridnew(n,rint,rext,istr,str,rc,rm)
+      use mpih
       implicit none
+      integer,intent(in) :: n,istr
       double precision,intent(in) :: rint,rext,str
       double precision,dimension(1:n),intent(out) :: rc,rm
-      double precision,dimension(1:n) :: etaz
-      double precision,dimension(1:n+400) :: etazm
-      double precision :: x3,etain,delet,pi
-      integer,intent(in) :: n,istr
+      double precision,allocatable :: etaz(:),etazm(:)
+      double precision :: x3,delet,pi,tstr,z2dp
       integer :: i,nrmo,nclip
+
+      pi=2.0d0*asin(1.0d0)
 
       if (istr.eq.0) then
         do i=1,n
           x3=real(i-1)/real(n-1)
-          rc(i)=rext*x3+rint
+          rc(i)=(rext-rint)*x3+rint
         enddo
-       endif
-
-      if(istr.eq.6) then
-      pi=2.0d0*asin(1.0d0)
-      nclip = int(str)
-      nrmo = n+nclip+nclip
-      do i=1,nrmo
-        etazm(i)=+cos(pi*(float(i)-0.5)/float(nrmo))
-      end do
-      do i=1,n
-        etaz(i)=etazm(i+nclip)
-      end do
-      delet = etaz(1)-etaz(n)
-      etain = etaz(1)
-      do i=1,n
-        etaz(i)=etaz(i)/(0.5*delet)
-      end do
-      rc(1) = rint
-      do i=2,n-1
-        rc(i) = (rext-rint)*(1.-etaz(i))*0.5+rint
-      end do
-      rc(n) = rext
+      else if (istr.eq.4) then
+        tstr=tanh(str)
+        rc(1)=rint
+        do i=2,n
+          z2dp=float(2*i-n-1)/float(n-1)
+          rc(i)=(1+tanh(str*z2dp)/tstr)*0.5*(rext-rint)+rint
+        end do
+      else if (istr.eq.6) then
+        nclip = int(str)
+        nrmo = n+nclip+nclip
+        allocate(etazm(nrmo),etaz(n))
+        do i=1,nrmo
+          etazm(i)=+cos(pi*(float(i)-0.5)/float(nrmo))
+        end do
+        do i=1,n
+          etaz(i)=etazm(i+nclip)
+        end do
+        delet = etaz(1)-etaz(n)
+        do i=1,n
+          etaz(i)=etaz(i)/(0.5*delet)
+        end do
+        rc(1) = rint
+        do i=2,n-1
+          rc(i) = (rext-rint)*(1.-etaz(i))*0.5+rint
+        end do
+        rc(n) = rext
+        deallocate(etazm,etaz)
+      else
+        write(6,*) 'gridnew: unsupported istr = ',istr
+        call MPI_ABORT(MPI_COMM_WORLD,1,i)
       endif
-
 
       do i=1,n-1
         rm(i)=(rc(i)+rc(i+1))*0.5d0
@@ -300,4 +256,4 @@
       rm(n) = 2*rc(n)-rm(n-1)
 
       return
-      end
+      end subroutine gridnew

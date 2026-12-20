@@ -25,12 +25,13 @@
 !$OMP  PARALLEL DO &
 !$OMP& DEFAULT(none) &
 !$OMP& SHARED(xstart,xend,nrm,rhs) &
-!$OMP& SHARED(ac1j,am1j,ap1j,amkT,ackT,apkT,appk) &
-!$OMP& SHARED(ipkv,qt,betadx,dt) &
+!$OMP& SHARED(ac1j,am1j,ap1j) &
+!$OMP& SHARED(qt,betadx,dt,ren) &
 !$OMP& SHARED(icylsl,ocylsl,al,dvinner_t) &
 !$OMP& SHARED(ac1j_fs,am1j_fs,ap1j_fs) &
 !$OMP& PRIVATE(ic,jc,kc,ackl_b,fkl,info) &
-!$OMP& PRIVATE(apkl,amkl,ackl,actot)
+!$OMP& PRIVATE(apkl,amkl,ackl,actot) &
+!$OMP& PRIVATE(amkT,ackT,apkT,appk,ipkv)
       do ic=xstart(3),xend(3)
         do jc=xstart(2),xend(2)
 

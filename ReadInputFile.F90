@@ -13,6 +13,7 @@
       implicit none
       logical :: fexist
       character(len=4) :: dummy
+      integer :: ios
 
        open(unit=15,file='bou.in',status='old')
         read(15,301) dummy
@@ -35,8 +36,31 @@
         read(15,*) dpfullf, tframe3d
         read(15,301) dummy       
         read(15,*) minstrt, minstrz, multmin
-301     format(a4)                
+!RO   Optional last block: rotating-frame formulation. If the block is
+!RO   absent (old bou.in files) or IROTFRAME=0, everything is as before.
+!RO   IROTFRAME=1: the frame rotates with Omega_rf such that the cylinders
+!RO   move with equal and opposite speeds, inner +U/2, outer -U/2.
+!RO   Units: length r_i (so d = rext-rint), velocity U. Then
+!RO     Re_s    = U d / nu            -> 1/NU = Re_s/d
+!RO     R_Omega = 2 Omega_rf d / U    -> ROTP = 2 Omega_rf = R_Omega/d
+!RO   and VIROTINT, VIROTEXT, 1/NU and ROTP given above are overridden.
+!RO   (Dubrulle et al. 2005 convention: pure ICR R_Omega = 1-eta, Rayleigh
+!RO    line R_Omega = 1, pure OCR R_Omega = (eta-1)/eta.)
+        read(15,301,iostat=ios) dummy
+        if(ios.eq.0) read(15,*,iostat=ios) irotframe,res_in,romega_in
+        if(ios.ne.0) irotframe=0
+301     format(a4)
       close(15)
+
+      if(irotframe.eq.1) then
+        virotint =  0.5d0
+        virotext = -0.5d0
+        ren   = res_in/(rext-rint)
+        romeg = romega_in/(rext-rint)
+      else if(irotframe.ne.0) then
+        write(6,*) 'IROTFRAME must be 0 or 1, got ',irotframe
+        stop
+      endif
 
       nth=nthm+1     
       nz=nzm+1                                                          

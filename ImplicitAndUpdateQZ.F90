@@ -30,8 +30,9 @@
 !$OMP& SHARED(kmv,kpv,am3j_fs,ac3j_fs,ap3j_fs) &
 !$OMP& SHARED(al,ga,ro,alre,dt,qcap) &
 !$OMP& SHARED(rhs,ru3,am3j,ac3j,ap3j,icylsl) &
+!$OMP& SHARED(udxz,ocylsl) &
 !$OMP& PRIVATE(ic,jc,kc,kp,jm,km) &
-!$OMP& PRIVATE(amm,acc,app,udxz,ocylsl) &
+!$OMP& PRIVATE(amm,acc,app) &
 !$OMP& PRIVATE(dqz3,dpx33)
       do ic=xstart(3),xend(3)
       do jc=xstart(2),xend(2)
@@ -64,7 +65,9 @@
 
 !     Inner points
 
-      do kc=2,nrm
+!RO   up to nrm-1: the outer-cylinder cell nrm is done below (it needs the old
+!RO   ru3(nrm), which this loop would otherwise overwrite first)
+      do kc=2,nrm-1
       km=kmv(kc)
       kp=kpv(kc)
       amm=am3j(kc)
@@ -92,8 +95,8 @@
       kc = nrm
       km=kmv(kc)
       kp=kpv(kc)
-      app=ap3j(kc)
-      app=(ap3j(kc)*float(ocylsl(jc,ic)) + & 
+      amm=am3j(kc)
+      app=(ap3j(kc)*float(ocylsl(jc,ic)) + &
            ap3j_fs(2)*(1-float(ocylsl(jc,ic))))
       acc=(ac3j(kc)*float(ocylsl(jc,ic)) + & 
            ac3j_fs(2)*(1-float(ocylsl(jc,ic))))

@@ -14,6 +14,7 @@
       real    :: instCFL,dmax
       real    :: ti(2), tin(3)
       real :: ts,te,minwtdt
+      real :: dgap,uwall
 
       call ReadInputFile
 
@@ -55,13 +56,25 @@
        'with aspect-ratio:  D/H = ',f5.2)
       write(6,142) 
   142 format(//,8x,'Axial periodicity boundary condition')
-      write(6,202) ren*(rext-rint),-romeg*(rext-rint)
+!RO   Re_s = |u_i-u_o| d/nu, R_Omega = 2 Omega_rf d/(u_i-u_o), ROTP = 2 Omega_rf
+!RO   Lab-frame Re_i,o = r_i,o omega_i,o d/nu with omega = u/r + Omega_rf
+      dgap  = rext-rint
+      uwall = virotint-virotext
+      if(irotframe.eq.1) write(6,201)
+  201 format(/,5x,'Rotating frame: cylinders at +-1/2, Re_s & R_Omega', &
+       ' from bou.in (VIROTINT/EXT, 1/NU, ROTP lines ignored)')
+      if(abs(uwall).gt.0.d0) then
+       write(6,202) ren*abs(uwall)*dgap, romeg*dgap/uwall
+      endif
   202 format(/,5x,'Parameters: ',' Re_s=',e10.3,' R_om= ',e10.3)
+      write(6,203) rint*(virotint/rint+0.5d0*romeg)*dgap*ren, &
+                   rext*(virotext/rext+0.5d0*romeg)*dgap*ren
+  203 format(5x,'Lab frame:  ',' Re_i=',e10.3,' Re_o= ',e10.3)
       if(idtv.eq.1) then
          write(6,204) limitCFL
   204 format(/,5x,'Variable dt and fixed cfl= ',e11.4,/ )            
       else 
-         write(6,205) dtmax,limitCFL
+         write(6,205) dtmax,cfllim
   205 format(/,5x,'Fixed dt= ',e11.4,' and maximum cfl=',e11.4,/ )
       endif
 
@@ -168,9 +181,10 @@
           endif
             if(dt.lt.dtmin) errorcode = 166
         else  
-!RO    fixed time-step
+!RO    fixed time-step dt = DTMAX; stop if the CFL exceeds CFLLIM
+          dt=dtmax
           instCFL=instCFL*dt
-          if(instCFL.gt.limitCFL) errorcode = 165
+          if(instCFL.gt.cfllim) errorcode = 165
         endif
 
        call TimeMarcher
