@@ -15,15 +15,10 @@
       use local_arrays
       use param
       IMPLICIT NONE
-      real ::  aaa
       character*70 :: filnam,dsetname
-      integer :: ihist
-      integer :: nthom,nzom,nro,nzo,ntho
-      integer :: xs2og,xe2og,xs3og,xe3og
+      integer :: nro,nzo,ntho
       integer :: istro
       real :: stro
-      real :: intinfo(1:4)
-      real, allocatable, dimension(:,:,:) :: qrold,qzold,qtold
       logical :: fexist
 
       
@@ -64,71 +59,13 @@
        .or.istro.ne.istr.or.stro.ne.str) then
        if(ismaster) write(*,*) "Interpolating new grid"
 
-       if(nth.gt.ntho*2.or.nz.gt.nzo*2.or.nr.gt.nro*2) then
+!RO   Trilinear interpolation with exact periodic reads (see interp.F90).
+!RO   The old grid is assumed to have the same rint, rext, alx3 and lamb.
+       call InterpContinua(1,ntho,nzo,nro,istro,stro)
+       call InterpContinua(2,ntho,nzo,nro,istro,stro)
+       call InterpContinua(3,ntho,nzo,nro,istro,stro)
 
-       if(ismaster) write(*,*) "New grid resolution cannot be more",&
-            "than twice the old resolution"
-
-       call MpiAbort
-
-      endif
-
-      nthom = ntho - 1
-      nzom = nzo - 1
-      
-      intinfo(1) = istro
-      intinfo(2) = stro
-
-      call MpiBarrier
-
-      xs2og = floor(real(xstart(2)*nzom/nzm))
-      xe2og = ceiling(real(xend(2)*nzom/nzm))
-      xs3og = floor(real(xstart(3)*nthom/nthm))
-      xe3og = ceiling(real(xend(3)*nthom/nthm))
-
-      xs2og = max(xs2og,1)
-      xe2og   = min(xe2og,nzom)
-      xs3og = max(xs3og,1)
-      xe3og   = min(xe3og,nthom)
-      
-!EP   qt
-      allocate(qtold(0:nro+1,xs2og-lvlhalo:xe2og+lvlhalo, & 
-           xs3og-lvlhalo:xe3og+lvlhalo))
-      
-      call HdfReadContinua(ntho,nzo,nro,xs2og,xe2og, &
-       xs3og,xe3og,1,qtold(1:nro,xs2og-lvlhalo:xe2og+lvlhalo, &
-       xs3og-lvlhalo:xe3og+lvlhalo))
-
-      call interp(qtold,qt(1:nr,xstart(2):xend(2),xstart(3):xend(3)) &
-       ,ntho,nzo,nro,istro,stro,1,xs2og,xe2og,xs3og,xe3og)
-
-      deallocate(qtold)
-
-!EP   qr
-      allocate(qrold(0:nro+1,xs2og-lvlhalo:xe2og+lvlhalo, & 
-           xs3og-lvlhalo:xe3og+lvlhalo))
-      
-      call HdfReadContinua(ntho,nzo,nro,xs2og,xe2og, &
-       xs3og,xe3og,2,qrold(1:nro,xs2og-lvlhalo:xe2og+lvlhalo, &
-       xs3og-lvlhalo:xe3og+lvlhalo))
-
-      call interp(qrold,qr(1:nr,xstart(2):xend(2),xstart(3):xend(3)) &
-       ,ntho,nzo,nro,istro,stro,2,xs2og,xe2og,xs3og,xe3og)
-
-      deallocate(qrold)
-
-!EP   qz
-      allocate(qzold(0:nro+1,xs2og-lvlhalo:xe2og+lvlhalo, & 
-           xs3og-lvlhalo:xe3og+lvlhalo))
-      
-      call HdfReadContinua(ntho,nzo,nro,xs2og,xe2og, &
-       xs3og,xe3og,3,qzold(1:nro,xs2og-lvlhalo:xe2og+lvlhalo, &
-       xs3og-lvlhalo:xe3og+lvlhalo))
-
-      call interp(qzold,qz(1:nr,xstart(2):xend(2),xstart(3):xend(3)) &
-       ,ntho,nzo,nro,istro,stro,3,xs2og,xe2og,xs3og,xe3og)
-
-      deallocate(qzold)
+       call MpiBarrier
 
       else
 
