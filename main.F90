@@ -61,7 +61,7 @@
          write(6,204) limitCFL
   204 format(/,5x,'Variable dt and fixed cfl= ',e11.4,/ )            
       else 
-         write(6,205) dtmax,limitCFL
+         write(6,205) dtmax,cfllim
   205 format(/,5x,'Fixed dt= ',e11.4,' and maximum cfl=',e11.4,/ )
       endif
 
@@ -168,9 +168,10 @@
           endif
             if(dt.lt.dtmin) errorcode = 166
         else  
-!RO    fixed time-step
+!RO    fixed time-step dt = DTMAX; stop if the CFL exceeds CFLLIM
+          dt=dtmax
           instCFL=instCFL*dt
-          if(instCFL.gt.limitCFL) errorcode = 165
+          if(instCFL.gt.cfllim) errorcode = 165
         endif
 
        call TimeMarcher
