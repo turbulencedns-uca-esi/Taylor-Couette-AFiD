@@ -97,6 +97,12 @@ earlier in the file. See the manual, §2.3, for the conversion between (Re_i, Re
 
 Details are in the manual, §11.
 
+## Licence
+
+The code is released under the MIT licence (see [LICENSE](LICENSE)). It derives from the public-domain
+AFiD code; see [NOTICE.md](NOTICE.md) for the origin, the citations requested and the
+2DECOMP&FFT files, which keep their own copyright and terms and are not covered by the MIT licence.
+
 ## References
 
 - R. Verzicco & P. Orlandi, *J. Comput. Phys.* **123**, 402 (1996). The numerical scheme.
