@@ -1,0 +1,98 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, together with the AFiD and numerical-scheme papers listed under references."
+title: "Taylor-Couette-AFiD: DNS of Taylor–Couette flow"
+abstract: "Fortran 90 + MPI/OpenMP finite-difference DNS of incompressible Taylor–Couette flow on a staggered cylindrical grid, derived from AFiD, with lab-frame and rotating-frame (Re_s, R_Omega) formulations."
+type: software
+authors:
+  - family-names: Ostilla-Mónico
+    given-names: Rodolfo
+version: 1.0.0
+date-released: 2026-12-22
+license: MIT
+repository-code: "https://github.com/turbulencedns-uca-esi/Taylor-Couette-AFiD"
+keywords:
+  - Taylor–Couette flow
+  - direct numerical simulation
+  - Fortran
+  - MPI
+references:
+  - type: article
+    title: "A pencil distributed finite difference code for strongly turbulent wall-bounded flows"
+    authors:
+      - family-names: van der Poel
+        given-names: Erwin P.
+      - family-names: Ostilla-Mónico
+        given-names: Rodolfo
+      - family-names: Donners
+        given-names: John
+      - family-names: Verzicco
+        given-names: Roberto
+    journal: Computers & Fluids
+    volume: 116
+    start: 10
+    end: 16
+    year: 2015
+    doi: 10.1016/j.compfluid.2015.04.007
+  - type: article
+    title: "A finite-difference scheme for three-dimensional incompressible flows in cylindrical coordinates"
+    authors:
+      - family-names: Verzicco
+        given-names: Roberto
+      - family-names: Orlandi
+        given-names: Paolo
+    journal: Journal of Computational Physics
+    volume: 123
+    start: 402
+    end: 414
+    year: 1996
+    doi: 10.1006/jcph.1996.0033
+  - type: article
+    title: "Stability and turbulent transport in Taylor–Couette flow from analysis of experimental data"
+    authors:
+      - family-names: Dubrulle
+        given-names: B.
+      - family-names: Dauchot
+        given-names: O.
+      - family-names: Daviaud
+        given-names: F.
+      - family-names: Longaretti
+        given-names: P.-Y.
+      - family-names: Richard
+        given-names: D.
+      - family-names: Zahn
+        given-names: J.-P.
+    journal: Physics of Fluids
+    volume: 17
+    issue: 9
+    start: 095103
+    year: 2005
+    doi: 10.1063/1.2008999
+  - type: article
+    title: "Dynamics and evolution of turbulent Taylor rolls"
+    authors:
+      - family-names: Sacco
+        given-names: Francesco
+      - family-names: Verzicco
+        given-names: Roberto
+      - family-names: Ostilla-Mónico
+        given-names: Rodolfo
+    journal: Journal of Fluid Mechanics
+    volume: 870
+    start: 970
+    end: 987
+    year: 2019
+    doi: 10.1017/jfm.2019.317
+  - type: article
+    title: "Turbulent Taylor–Couette flow with stationary inner cylinder"
+    authors:
+      - family-names: Ostilla-Mónico
+        given-names: Rodolfo
+      - family-names: Verzicco
+        given-names: Roberto
+      - family-names: Lohse
+        given-names: Detlef
+    journal: Journal of Fluid Mechanics
+    volume: 799
+    start: R1
+    year: 2016
+    doi: 10.1017/jfm.2016.400

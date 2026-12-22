@@ -103,6 +103,10 @@ The code is released under the MIT licence (see [LICENSE](LICENSE)). It derives 
 AFiD code; see [NOTICE.md](NOTICE.md) for the origin, the citations requested and the
 2DECOMP&FFT files, which keep their own copyright and terms and are not covered by the MIT licence.
 
+To cite the code, use [CITATION.cff](CITATION.cff) (the "Cite this repository" button on GitHub) with
+the version you ran; each GitHub release is archived with its own DOI. Please also cite the papers
+in NOTICE.md and, where relevant, those under References.
+
 ## References
 
 - R. Verzicco & P. Orlandi, *J. Comput. Phys.* **123**, 402 (1996). The numerical scheme.
