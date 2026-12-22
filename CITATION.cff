@@ -6,9 +6,10 @@ type: software
 authors:
   - family-names: Ostilla-Mónico
     given-names: Rodolfo
-version: 1.0.0
+version: 1.0.1
 date-released: 2026-12-22
 license: MIT
+doi: 10.5281/zenodo.25529461
 repository-code: "https://github.com/turbulencedns-uca-esi/Taylor-Couette-AFiD"
 keywords:
   - Taylor–Couette flow

@@ -1,5 +1,7 @@
 # Taylor-Couette-AFiD
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25529461.svg)](https://doi.org/10.5281/zenodo.25529461)
+
 A finite-difference DNS code for incompressible Taylor–Couette flow (the flow between two
 independently rotating coaxial cylinders), with AFiD routine names and parallelisation.
 
@@ -104,7 +106,7 @@ AFiD code; see [NOTICE.md](NOTICE.md) for the origin, the citations requested an
 2DECOMP&FFT files, which keep their own copyright and terms and are not covered by the MIT licence.
 
 To cite the code, use [CITATION.cff](CITATION.cff) (the "Cite this repository" button on GitHub) with
-the version you ran; each GitHub release is archived with its own DOI. Please also cite the papers
+the version you ran; each GitHub release is archived on Zenodo with its own DOI (all versions: [10.5281/zenodo.25529461](https://doi.org/10.5281/zenodo.25529461)). Please also cite the papers
 in NOTICE.md and, where relevant, those under References.
 
 ## References
