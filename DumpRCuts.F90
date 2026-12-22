@@ -4,19 +4,17 @@
       use stat3_param
       use decomp_2d, only: xstart,xend
       implicit none
-      integer :: i,j,m,itime
+      integer :: i,j,m
       real :: vtcc(xstart(2):xend(2),xstart(3):xend(3))
       real :: vzcc(xstart(2):xend(2),xstart(3):xend(3))
       real :: vrcc(xstart(2):xend(2),xstart(3):xend(3))
       character*70 :: filnam, dsetnam
       character*1 :: charm
-      character*8 :: ipfi
+      character*24 :: ipfi
 
-!RO   File writing part
+!RO   File writing part: unique name tag (never overwrites an earlier dump)
 
-      itime=nint(1000.*time+0.005)
-      write(ipfi,99) itime
-   99 format(i8.8)
+      call SnapshotTag('./rcuts/slab1vt_',ipfi)
 
 !EP   Slabs
 !EP   cell center only qr

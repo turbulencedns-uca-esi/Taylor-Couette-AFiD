@@ -14,7 +14,7 @@
       use mpih
       implicit none
       integer :: jc,kc
-      character*30,intent(in) :: filename, dsetname
+      character(len=*),intent(in) :: filename, dsetname
       real :: var(1:nrm,xstart(2):xend(2))
       real :: var_old(1:nrm,1:nzm)
       real :: var_new(1:nrm,1:nzm)

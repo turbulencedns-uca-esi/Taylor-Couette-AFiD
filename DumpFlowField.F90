@@ -13,13 +13,11 @@
       use param
       use local_arrays, only: qt,qr,qz
       implicit none
-      integer :: itime
-      character*30 :: filnam1,dsetname
-      character*8 ipfi
+      character*70 :: filnam1,dsetname
+      character*24 ipfi
 
-      itime=nint(1000.*time+0.005)
-      write(ipfi,99) itime
-   99 format(i8.8)
+!RO   unique name tag (never overwrites an earlier snapshot)
+      call SnapshotTag('fullff/qt_',ipfi)
 
 
       filnam1 = trim('fullff/qt_'//trim(ipfi)//'.h5')

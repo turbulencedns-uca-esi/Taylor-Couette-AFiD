@@ -357,7 +357,8 @@ count as normal stops and write restart files and statistics.
 **Diagnostic steps:** a step is a diagnostic step when `mod(time, TOUT) < dt`, plus the
 first step. 2D and 3D dumps happen only on diagnostic steps for which also
 `mod(time, TFRAME) < dt`. `TFRAME2D` and `TFRAME3D` should therefore be multiples of
-`TOUT`.
+`TOUT`. They are also written only once statistics are on (`time > TSTA`); with
+`TSTA` beyond the end of the job, no 2D or 3D output is written.
 
 ### 6.3 Geometry
 
@@ -544,9 +545,14 @@ lab-frame values, add ΔΩ·r back to u_θ (and undo the mirror) and multiply ve
 
 ## 9. Output
 
-All files are written by rank 0 unless noted. Times in file names are
-`itime = nint(1000·time)` as 8 digits, so `slab1vt_00012500.h5` is t = 12.5. Frames closer
-than 0.001 apart overwrite each other, and times above 99 999 overflow the name.
+All files are written by rank 0 unless noted.
+
+**File names:** times in file names are `itime = nint(1000·time)`, as 8 digits, so
+`slab1vt_00012500.h5` is t = 12.5. From t = 100 000 on, the field just becomes wider
+(`qt_100000050.h5`). A dump never overwrites an earlier file. If the name is taken, `_1`,
+`_2`, … is appended (`qt_00012500_1.h5`). That happens after a restart with `IRESET = 1`,
+which resets the clock, or for frames less than 0.001 apart. Read the exact time from the
+file (`ms_*.h5` for 3D snapshots), not from the name.
 
 ### 9.1 Grid
 
@@ -625,6 +631,23 @@ existing files, and `averaging_time` is summed too.
 - `qt_{itime}.h5`, `qr_{itime}.h5` and `qz_{itime}.h5` hold the fields in the same layout
   as the restart files.
 - `ms_{itime}.h5` holds `time`, `rint`, `rext`, `istr`, `str`, `alx3` and `lamb`.
+
+To write snapshots, set in `bou.in`:
+
+```
+ OUT_3DFIELD TFRAME3D
+   1          0.5
+```
+
+and keep `TSTA` below the times you want, since snapshots are only written while
+statistics are on. `TFRAME3D` must be a multiple of `TOUT`. The directory `fullff/` must
+exist.
+
+Each snapshot is the size of a restart: 3 × 8·NTM·NZM·(NRM+1) bytes. That is about 19 GB
+for O2 and about 175 GB for I2.
+
+A snapshot can also be used as a restart. Copy it to `continua_{qt,qr,qz}.h5` and build a
+`continua_master.h5` from `ms_*.h5` with `nth = NTM+1`, `nz = NZM+1`, `nr = NRM+1`.
 
 ### 9.6 Layout of 3D fields
 
@@ -746,7 +769,11 @@ Common problems:
    - **Log files:** `vmax.out`, `rms_vel.out` and `torquenu.out` used the format
      `e14.6`, which drops the exponent letter below 10⁻⁹⁹ (e.g. `0.17-279`). They now use
      `es16.8e3`.
-8. **Audit fixes, robustness.**
+8. **Output file names.** Snapshots and slices no longer overwrite earlier files: names
+   that already exist get `_1`, `_2`, …, and times ≥ 10⁵ widen the name instead of
+   overflowing it. The HDF5 wrappers took file names as `character*30`, which silently cut
+   longer names; they now accept any length.
+9. **Audit fixes, robustness.**
    - `MPI_FINALIZE` was never called, so every normal stop was reported as an abnormal
      termination.
    - The velocity check (266) now triggers on any component. All stop checks catch NaN.

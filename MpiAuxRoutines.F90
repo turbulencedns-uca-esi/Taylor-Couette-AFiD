@@ -139,3 +139,41 @@
 
       return
       end subroutine MpiAbort
+!==============================================================================
+
+      subroutine SnapshotTag(probe,tag)
+!RO   Name tag for snapshot/slice files: the time in units of 1e-3 as 8 digits
+!RO   (e.g. 00012340 for t = 12.34), wider once t >= 1e5. If the file
+!RO   probe//tag//'.h5' already exists (a run restarted with IRESET=1, or two
+!RO   dumps less than 1e-3 apart), _1, _2, ... is appended, so a dump never
+!RO   overwrites an earlier one. Collective: call it on all ranks.
+      use param, only: time, ismaster
+      use mpih
+      implicit none
+      character(len=*), intent(in) :: probe
+      character(len=24), intent(out) :: tag
+      character(len=24) :: base
+      integer(kind=8) :: itime
+      integer :: n
+      logical :: ex
+
+      itime = nint(1000.d0*time, kind=8)
+      if (itime.lt.100000000_8) then
+        write(base,'(i8.8)') itime
+      else
+        write(base,'(i0)') itime
+      endif
+      tag = base
+      if (ismaster) then
+        n = 0
+        inquire(file=trim(probe)//trim(tag)//'.h5', exist=ex)
+        do while (ex)
+          n = n+1
+          write(tag,'(a,"_",i0)') trim(base), n
+          inquire(file=trim(probe)//trim(tag)//'.h5', exist=ex)
+        enddo
+      endif
+      call MPI_BCAST(tag,len(tag),MPI_CHARACTER,0,MPI_COMM_WORLD,ierr)
+
+      return
+      end subroutine SnapshotTag
