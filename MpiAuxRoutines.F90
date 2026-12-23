@@ -41,14 +41,17 @@
 
 !==============================================================================
 
+!RO   All reductions return the result on every rank. (The ones without "All"
+!RO   in the name used MPI_REDUCE and left var undefined on ranks other than 0.)
+
       subroutine MpiSumRealScalar(var)
       use mpih
       implicit none
       real, intent(inout) :: var
       real :: buf
       
-       call MPI_REDUCE(var,buf,1, &
-        MPI_DOUBLE_PRECISION,MPI_SUM,0,MPI_COMM_WORLD,ierr)
+       call MPI_ALLREDUCE(var,buf,1, &
+        MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,ierr)
 
        var = buf
 
@@ -62,8 +65,8 @@
       real, intent(inout) :: var
       real :: buf
       
-       call MPI_REDUCE(var,buf,1, &
-        MPI_DOUBLE_PRECISION,MPI_MAX,0,MPI_COMM_WORLD,ierr)
+       call MPI_ALLREDUCE(var,buf,1, &
+        MPI_DOUBLE_PRECISION,MPI_MAX,MPI_COMM_WORLD,ierr)
  
        var = buf
 
@@ -92,8 +95,8 @@
       real, intent(inout) :: var
       real :: buf
       
-       call MPI_REDUCE(var,buf,1, &
-        MPI_DOUBLE_PRECISION,MPI_MIN,0,MPI_COMM_WORLD,ierr)
+       call MPI_ALLREDUCE(var,buf,1, &
+        MPI_DOUBLE_PRECISION,MPI_MIN,MPI_COMM_WORLD,ierr)
  
        var = buf
 
@@ -108,8 +111,8 @@
       real, intent(inout), dimension(1:sz) :: var
       real, dimension(1:sz) :: buf
       
-       call MPI_REDUCE(var,buf,sz, &
-        MPI_DOUBLE_PRECISION,MPI_SUM,0,MPI_COMM_WORLD,ierr)
+       call MPI_ALLREDUCE(var,buf,sz, &
+        MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,ierr)
  
        var = buf
 

@@ -94,6 +94,7 @@
       integer :: ndims,nstatsamples_old
 
       character*30 filnamgrid,filnamdat,dsetnam
+      real :: domrf,udiff,romsim
 
       filnamgrid = trim('./stats/stafield_master.h5')
 
@@ -182,7 +183,19 @@
        dsetnam = trim('Reynolds Number')
        call HdfSerialWriteRealScalar(dsetnam,filnamgrid,ren)
 
+!RO    R_Omega = 2 Omega_rf d/U, always referred to the frame in which the
+!RO    walls move at +-U/2, so lab-frame runs get their equivalent value
+!RO    (pure ICR: 1-eta; pure OCR: (eta-1)/eta). domrf is the extra rotation
+!RO    needed to reach that frame. Solid-body rotation (U=0) gives 0.
+!RO    The code parameter ROTP = 2 Omega_rf is stored separately.
+       domrf = (virotint+virotext)/(rint+rext)
+       udiff = virotint-virotext+domrf*(rext-rint)
+       romsim = 0.d0
+       if(abs(udiff).gt.0.d0) &
+         romsim = (romeg+2.d0*domrf)*(rext-rint)/udiff
        dsetnam = trim('R_Omega')
+       call HdfSerialWriteRealScalar(dsetnam,filnamgrid,romsim)
+       dsetnam = trim('ROTP')
        call HdfSerialWriteRealScalar(dsetnam,filnamgrid,romeg)
 
 

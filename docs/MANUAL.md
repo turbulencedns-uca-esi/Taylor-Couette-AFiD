@@ -593,7 +593,7 @@ of samples, not a time, to get means:
 | `pr_mean`, `pr_rms` | Pressure and its second moment |
 | `vtvr_mean`, `vrvz_mean`, `vtvz_mean` | ⟨u_θu_r⟩, ⟨u_ru_z⟩, ⟨u_θu_z⟩ with every factor interpolated to the cell centre |
 | `disste` | Local dissipation ν\|∇u\|² (θ-averaged) |
-| `stafield_master.h5` | `averaging_time` (number of samples), `R_cordin` (= rm), `Th_cordin`, `Z_cordin`, `Reynolds Number` (= 1/NU), `R_Omega` (= `ROTP` in code units) |
+| `stafield_master.h5` | `averaging_time` (number of samples), `R_cordin` (= rm), `Th_cordin`, `Z_cordin`, `Reynolds Number` (= 1/NU), `R_Omega` (R_Ω in the frame where the walls move at ±U/2, also for lab-frame runs), `ROTP` (= 2Ω_rf, code units). Files written before December 2026 hold `ROTP` under the name `R_Omega`. |
 
 Each statistics file holds one dataset with the same name as the file. Its shape in h5py
 is (NZM, NRM). The radial index runs over rm for vt, vz and pr, and over rc(1…NRM) for vr.
@@ -782,6 +782,19 @@ Common problems:
      grid.
    - `CloseLogs` now closes the right unit, and the startup printout labels Γ correctly.
 
+10. **Near-wall derivatives, `R_Omega` and MPI reductions.** These change the outputs only:
+    - **Vorticity and dissipation in the wall cells:** ∂(u_θ/r)/∂r and ∂u_z/∂r in the first
+      and last cells were differences between the first two cell centres. They now use the
+      wall value too, with a second-order three-point formula. On free-slip patches they
+      use zero wall shear instead (`WallGradients` in `CalcVorticity.F90`). For a known
+      profile at NRM = 64, the wall-cell error drops from 0.8% to 10⁻⁸ in ω_θ, from 0.04%
+      to 10⁻⁶ in ω_z, and from 0.5% to 10⁻⁶ in the dissipation. In the Taylor-vortex test
+      Nu_diss changes from 2.6621 to 2.6630.
+    - **`R_Omega` in `stafield_master.h5`** is now R_Ω. The code parameter is stored
+      separately as `ROTP`.
+    - **MPI reductions:** `MpiSumRealScalar`, `MpiMaxRealScalar`, `MpiMinRealScalar` and
+      `MpiSumReal1D` return the result on every rank, not only on rank 0.
+
 Validation of the current version:
 
 - **Time accuracy:** second-order convergence in dt from a divergence-free state.
@@ -802,10 +815,3 @@ Validation of the current version:
   second-order.
 - **AB2 (`NSST` = 1):** the first step of a run or restart uses a zero previous
   right-hand side. Only RK3 has been validated.
-- **Near-wall derivatives:** the radial derivatives in vorticity and in the off-diagonal
-  strain components are one-sided between the first two cell centres; they do not use
-  the wall value.
-- **`stafield_master.h5`:** the dataset `R_Omega` holds `ROTP` in code units (2Ω_rf),
-  not R_Ω.
-- **Velocity maxima:** `MpiMaxRealScalar` and `MpiSumReal1D` return the result on rank 0
-  only. This is harmless, because only rank 0 uses it.
