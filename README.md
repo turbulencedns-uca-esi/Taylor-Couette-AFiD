@@ -1,71 +1,99 @@
-# Taylor-Couette-AFiD
+# Taylor–Couette code
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25529461.svg)](https://doi.org/10.5281/zenodo.25529461)
 
-A finite-difference DNS code for incompressible Taylor–Couette flow (the flow between two
-independently rotating coaxial cylinders), with AFiD routine names and parallelisation.
+A Fortran 90 + MPI/OpenMP direct numerical simulation (DNS) code for Taylor–Couette flow, the flow between two
+independently rotating coaxial cylinders. It is derived from AFiD.
 
-- Second-order energy-conserving finite differences on a staggered cylindrical grid
-  (Verzicco & Orlandi, J. Comput. Phys. 123, 1996). The radial velocity is stored as
-  `qr = r·u_r`.
-- Third-order low-storage Runge–Kutta (or second-order Adams–Bashforth) time stepping. The
-  radial viscous terms are implicit (Crank–Nicolson); everything else is explicit.
-- Fractional-step pressure correction. The Poisson equation uses FFTs in θ and z and a
-  tridiagonal solve in r.
-- Hybrid MPI + OpenMP. MPI uses 2DECOMP&FFT pencils (van der Poel et al., Comput. Fluids
-  116, 2015); I/O is parallel HDF5.
-- Axially periodic domain with an imposed azimuthal rotational symmetry (`LAMB`), and
-  wall-clustered radial grids.
-- Two formulations:
+## What it solves
+
+- **Domain:** the gap between two cylinders, axially periodic, with an imposed azimuthal rotational
+  symmetry (`lamb`).
+- **Equations:** incompressible Navier–Stokes, in one of two frames:
   - **Lab frame:** set the inner and outer wall velocities directly.
-  - **Rotating frame (Re_s, R_Ω):** the frame of Dubrulle et al. (2005), as used in Sacco,
-    Verzicco & Ostilla-Mónico (JFM 870, 2019). The cylinders move at ±U/2 and the mean
-    rotation enters as a Coriolis force.
-- Optional extras: a time-periodic modulation of the inner-cylinder velocity, and
-  free-slip/no-slip stripe patterns on the inner cylinder.
-- Restart files can be interpolated onto a new grid. `tools/to_rotframe.py` converts a
-  restart between frames.
+  - **Rotating frame (Re_s, R_Ω):** the frame of Dubrulle et al. (2005), as used in Sacco, Verzicco &
+    Ostilla-Mónico (2019). The cylinders move at ±U/2 and the mean rotation enters as a Coriolis
+    force.
+- **Boundary conditions:** no-slip cylinders. Optionally, a time-periodic modulation of the inner-wall
+  velocity, and stripes of free slip on the inner cylinder.
+- **Discretisation:** second-order energy-conserving finite differences on a staggered cylindrical grid,
+  with the radial velocity stored as r·u_r; low-storage RK3 or Adams–Bashforth with implicit radial
+  viscous terms; pressure correction with FFTs in θ and z and a tridiagonal solve in r.
+- **Parallelisation:** 2DECOMP&FFT pencils with MPI, plus OpenMP threads.
 
-**Full documentation:** [docs/MANUAL.md](docs/MANUAL.md). It covers the equations and units,
-every input parameter, the output files and their layout, restarts, frame conversion,
-error codes and known issues.
+**Full documentation:** [docs/MANUAL.md](docs/MANUAL.md). It covers the equations and units, the grid,
+every input parameter, restarts, the output files and their layout, and troubleshooting.
 
-## Quick start
+## Building
 
-Requirements: a Fortran compiler with MPI, parallel HDF5 (the `h5pfc` wrapper), FFTW3,
-LAPACK/BLAS, and optionally OpenMP.
+You need an MPI Fortran compiler with parallel HDF5 (the `h5pfc` wrapper), FFTW3, and LAPACK/BLAS.
 
 ```bash
-make                      # builds ./boutnp (edit FC/LINKS in the Makefile first)
-mkdir -p stats rcuts thcut stave fullff
-mpirun -np 4 ./boutnp     # reads input.nml or bou.in (and rcuts.in)
+make          # builds ./boutnp
 ```
 
-The code is always double precision; no compiler flag is needed for that. With
-gfortran ≥ 10, add `-fallow-argument-mismatch` to `FC`. For hybrid runs set
-`OMP_NUM_THREADS`.
+The Makefile is set up for gfortran, with lines for the Intel compiler, MKL and a debugging build. All
+reals are double precision in the source, so flags such as `-r8` are not needed. OpenMP
+is on by default; set `OMP_NUM_THREADS`.
 
-The input can be a Fortran namelist, `input.nml`, or the older positional `bou.in`. If both
-exist, `input.nml` is used. `input.nml.example` is a template, and
-`python3 tools/bou2nml.py bou.in input.nml` converts an existing `bou.in`.
+## Running
 
-The `bou.in` in this repository is a small lab-frame test case: inner cylinder rotating,
-η = 0.909, Re_i = 100, 16×32×64 points. It stops after `NTST` = 250 steps, which takes
-seconds on a laptop. `torquenu.out` holds the torque at both cylinders, normalised by the laminar torque.
-
-To run in the rotating frame, append this block to `bou.in`:
-
-```
- IROTFRAME   RE_S          R_OMEGA
-   1         209523.8095   -0.1
+```bash
+mkdir -p stats rcuts thcut stave fullff    # the code does not create them
+mpirun -np 4 ./boutnp         # in a directory with input.nml
 ```
 
-or set `IROTFRAME = 1, RE_S = 209523.8095, R_OMEGA = -0.1` in `input.nml`.
+The run parameters are in `input.nml`, a Fortran namelist. Anything left out keeps its default, and a
+misspelt name stops the run with a message. The repository's `input.nml` is a commented example. A
+minimal one:
 
-The example values are pure outer-cylinder rotation at Re_o = 2.2·10⁵ and η = 0.909.
-With these settings, the code ignores the wall-velocity, `1/NU` and `ROTP` values in the
-file. See the manual, §2.3, for the conversion between (Re_i, Re_o) and
-(Re_s, R_Ω).
+```fortran
+&grid      nth = 16, nr = 64, nz = 32, rext = 1.1, height = 0.2333, lamb = 20,
+           istr_r = 6, str_r = 20.0 /
+&timestep  dt = 1.0e-6, dtmax = 1.0e-3, tmax = 0.5, tout = 0.02 /
+&physics   inv_nu = 1.0e3 /
+&walls     v_inner = 1.0 /
+```
+
+`walltimemax` is in hours. The code writes the values it used to `input_used.nml`; renaming that file
+to `input.nml` repeats the run. Old `bou.in` files
+still work when there is no `input.nml`; their wall-time limit is in seconds. `tools/bou2nml.py`
+converts them. The manual, §6, lists every parameter.
+
+The example is a small lab-frame test: inner cylinder rotating, η = 0.909, Re_i = 100. It stops after 250
+steps, which take seconds on a laptop.
+
+For the rotating frame, set for example
+
+```fortran
+&physics   irotframe = 1, re_s = 209523.8095, r_omega = -0.1 /
+```
+
+which is pure outer-cylinder rotation at Re_o = 2.2·10⁵ and η = 0.909. The wall velocities, `inv_nu` and
+`rotp` are then set by the code. The manual, §2.3, has the conversion between (Re_i, Re_o) and
+(Re_s, R_Ω). `tools/to_rotframe.py` converts a restart between frames.
+
+## Output
+
+| file | contents |
+|---|---|
+| `torquenu.out` | torque at both cylinders over the laminar torque |
+| `dissipnu.out` | dissipation over its laminar value |
+| `vmax.out`, `rms_vel.out` | maximum and mean-square velocities |
+| `stats/` | θ-averaged statistics on the (r, z) plane |
+| `rcuts/`, `thcut/`, `stave/` | cuts at constant r and θ, and θ averages |
+| `fullff/` | 3D snapshots |
+| `continua_*.h5` | restart files, written at the end of a run |
+
+`wnus.sh` and `wrms.sh` print averages of the log files.
+
+## Notes
+
+- **The names in `input.nml` and the unit of `walltimemax` (now hours) are new in version 1.1.0.** The
+  manual, §7, lists the old and new names.
+- Restart files are only written when a run ends normally, so set `walltimemax` below the limit of the
+  queue.
+- A restart can be interpolated onto a new grid.
 
 ## Repository layout
 
@@ -81,19 +109,20 @@ file. See the manual, §2.3, for the conversion between (Re_i, Re_o) and
 | `ReadFlowField.F90`, `HdfReadContinua.F90`, `interp.F90` | Restart, including interpolation to a new grid |
 | `decomp_2d*.f90`, `transpose_*.f90`, `halo*.f90`, `alloc.f90`, `factor.f90`, `fft_common.f90` | 2DECOMP&FFT library |
 | `tools/to_rotframe.py` | Converts a restart to the rotating frame |
-| `tools/bou2nml.py` | Converts `bou.in` to `input.nml` |
+| `tools/bou2nml.py` | Converts `bou.in` and `rcuts.in` to `input.nml` |
 | `wnus.sh`, `wrms.sh` | Quick averages of the log files |
-| `bou.in`, `input.nml.example`, `rcuts.in`, `job.sbatch` | Example input and a batch script |
+| `input.nml`, `job.sbatch` | Example input and a batch script |
+| `legacy/` | The same example in the old input format |
 
 ## Changes with respect to the first upload
 
 - Rotating-frame (Re_s, R_Ω) formulation and `tools/to_rotframe.py`.
 - OpenMP fixed. The run used to diverge at the first step even with one thread; there was
-  also a data race in the implicit solves. Hybrid runs are now bit-identical to MPI-only
-  runs.
+  also a data race in the implicit solves. The fields of hybrid and MPI-only runs are now
+  identical.
 - Restart interpolation rewritten. It is now correct, independent of the number of MPI
   ranks, and works for any resolution ratio.
-- Fixed time step (`IDTV = 0`) works.
+- Fixed time step (`idtv = 0`) works.
 - Corrected an off-by-one Runge–Kutta term at the outer wall in the axial-velocity update
   (effect around 10⁻⁶).
 - **Full code audit.**
@@ -104,27 +133,27 @@ file. See the manual, §2.3, for the conversion between (Re_i, Re_o) and
     and the torque at both walls agrees with the dissipation.
   - Fixed the dissipation, vorticity and statistics diagnostics, the θ-cut output, the
     log number format and `MPI_FINALIZE`.
-
-- Double precision is set in the source instead of by compiler flags, and the input can be a
-  namelist (`input.nml`) instead of `bou.in`.
+- Double precision is set in the source instead of by compiler flags.
+- Input as a namelist, `input.nml`, instead of `bou.in` and `rcuts.in`.
 
 Details are in the manual, §11.
 
-## Licence
+## License and citation
 
-The code is released under the MIT licence (see [LICENSE](LICENSE)). It derives from the public-domain
-AFiD code; see [NOTICE.md](NOTICE.md) for the origin, the citations requested and the
-2DECOMP&FFT files, which keep their own copyright and terms and are not covered by the MIT licence.
+This code is released under the MIT License (see [LICENSE](LICENSE)). It derives from AFiD,
+which is in the public domain. The 2DECOMP&FFT files keep their own copyright and terms and are not
+covered by the MIT License; see [NOTICE.md](NOTICE.md).
 
-To cite the code, use [CITATION.cff](CITATION.cff) (the "Cite this repository" button on GitHub) with
-the version you ran; each GitHub release is archived on Zenodo with its own DOI (all versions: [10.5281/zenodo.25529461](https://doi.org/10.5281/zenodo.25529461)). Please also cite the papers
-in NOTICE.md and, where relevant, those under References.
+If you use it, please cite the version you ran. Each GitHub release is archived on Zenodo with its own
+DOI; the DOI [10.5281/zenodo.25529461](https://doi.org/10.5281/zenodo.25529461) always resolves to the latest version, and
+[CITATION.cff](CITATION.cff) (the "Cite this repository" button on GitHub) gives the citation. Please
+also cite the method papers:
 
-## References
+- R. Verzicco and P. Orlandi, "A finite-difference scheme for three-dimensional incompressible flows in cylindrical coordinates", *J. Comput. Phys.* 123, 402–414 (1996), doi:10.1006/jcph.1996.0033
+- E. P. van der Poel, R. Ostilla-Mónico, J. Donners and R. Verzicco, "A pencil distributed finite difference code for strongly turbulent wall-bounded flows", *Computers & Fluids* 116, 10–16 (2015), doi:10.1016/j.compfluid.2015.04.007
 
-- R. Verzicco & P. Orlandi, *J. Comput. Phys.* **123**, 402 (1996). The numerical scheme.
-- E. P. van der Poel, R. Ostilla-Mónico, J. Donners & R. Verzicco, *Comput. Fluids* **116**,
-  10 (2015). The AFiD parallel framework.
+and, where relevant:
+
 - B. Dubrulle et al., *Phys. Fluids* **17**, 095103 (2005). The (Re_s, R_Ω) parameterisation.
 - F. Sacco, R. Verzicco & R. Ostilla-Mónico, *J. Fluid Mech.* **870**, 970 (2019). The
   rotating-frame convention used here.

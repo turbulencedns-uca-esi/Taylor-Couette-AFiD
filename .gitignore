@@ -1,0 +1,9 @@
+# build
+*.o
+*.mod
+boutnp
+# written by a run
+*.out
+*.h5
+input_used.nml
+__pycache__/

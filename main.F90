@@ -32,6 +32,7 @@
 
       if (ismaster) write(6,*) 'MPI tasks=', nproc
       if (ismaster) write(6,*) 'Input file: ', trim(inputfile)
+      if (ismaster) call WriteInputUsed
 
 #ifdef _OPENMP
       if (ismaster) then 
@@ -178,7 +179,7 @@
             endif
             if(dt.gt.dtmax) dt=dtmax
           else
-            dt=dtmin
+            dt=dtfirst
           endif
             if(.not.(dt.ge.dtmin)) errorcode = 166
         else  

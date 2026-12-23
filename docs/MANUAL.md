@@ -5,8 +5,8 @@
 3. [Numerical method and grid](#3-numerical-method-and-grid)
 4. [Building](#4-building)
 5. [Running](#5-running)
-6. [Input file: `input.nml` or `bou.in`](#6-input-file-inputnml-or-bouin)
-7. [Input file `rcuts.in`](#7-input-file-rcutsin)
+6. [Input file `input.nml`](#6-input-file-inputnml)
+7. [Old input files](#7-old-input-files)
 8. [Restarts, interpolation and frame conversion](#8-restarts-interpolation-and-frame-conversion)
 9. [Output](#9-output)
 10. [Exit codes and troubleshooting](#10-exit-codes-and-troubleshooting)
@@ -19,8 +19,8 @@
 The code solves the incompressible Navier–Stokes equations between two coaxial cylinders
 of radii r_i < r_o. The domain is:
 
-- **Axial direction:** periodic, with period `ALX3D`.
-- **Azimuthal direction:** periodic, covering 2π/`LAMB` (an imposed rotational
+- **Axial direction:** periodic, with period `height`.
+- **Azimuthal direction:** periodic, covering 2π/`lamb` (an imposed rotational
   symmetry).
 - **Walls:** no-slip at both cylinders. The inner cylinder can optionally carry patches of
   free slip.
@@ -28,12 +28,12 @@ of radii r_i < r_o. The domain is:
 The flow can be computed in two frames:
 
 - **Lab frame:** the input file gives each cylinder's wall velocity directly. Optionally,
-  the frame can also rotate at a constant rate (`ROTP`).
+  the frame can also rotate at a constant rate (`rotp`).
 - **Rotating frame:** the frame rotates so that the two cylinders move with equal and
   opposite speeds, ±U/2. The input file gives the shear Reynolds number Re_s and the
   rotation number R_Ω.
 
-A run reads `input.nml` (or `bou.in`), either builds an initial condition or reads a restart, then
+A run reads `input.nml`, either builds an initial condition or reads a restart, then
 advances in time. During the run it writes log files, slices and statistics. On a normal
 stop it writes a restart file (`continua_*.h5`) and accumulated statistics
 (`stats/*.h5`).
@@ -42,22 +42,22 @@ stop it writes a restart file (`continua_*.h5`) and accumulated statistics
 
 ### 2.1 Code units
 
-- **Length unit:** the inner radius, so `RINT` = 1 and the gap is d = `REXT` − `RINT`.
-  `RINT` = 1 is the only tested value.
+- **Length unit:** the inner radius, so `rint` = 1 and the gap is d = `rext` − `rint`.
+  `rint` = 1 is the only tested value.
 - **Velocity unit:** whatever the wall velocities are expressed in. Typically one wall
   moves at speed 1, or the walls move at ±1/2 in the rotating frame.
 - **Time unit:** length unit / velocity unit, i.e. r_i/U.
-- **Viscosity:** `1/NU` is the inverse kinematic viscosity in these units.
+- **Viscosity:** `inv_nu` is the inverse kinematic viscosity in these units.
 
 The code solves
 
 ```
-∂u/∂t + (u·∇)u + ROTP ẑ × u = −∇p + NU ∇²u ,   ∇·u = 0
+∂u/∂t + (u·∇)u + rotp ẑ × u = −∇p + ν ∇²u ,   ∇·u = 0
 ```
 
-where ẑ points along the cylinder axis. `ROTP` = 2Ω_rf is twice the frame rotation rate,
+where ẑ points along the cylinder axis. `rotp` = 2Ω_rf is twice the frame rotation rate,
 in code units. The centrifugal term is absorbed into the pressure. In cylindrical
-components the Coriolis term is −`ROTP`·u_r in the u_θ equation and +`ROTP`·u_θ in the
+components the Coriolis term is −`rotp`·u_r in the u_θ equation and +`rotp`·u_θ in the
 u_r equation (see `ExplicitTermsQT.F90` and `ExplicitTermsQR.F90`).
 
 Velocity components and storage:
@@ -70,23 +70,23 @@ Velocity components and storage:
 
 ### 2.2 Lab-frame parameters
 
-When `ROTP` = 0, the physical control parameters follow from the input:
+When `rotp` = 0, the physical control parameters follow from the input:
 
 | Quantity | Definition | From the input file |
 |---|---|---|
-| Radius ratio η | r_i/r_o | `RINT/REXT` |
-| Aspect ratio Γ | L_z/d | `ALX3D/(REXT−RINT)` |
-| Inner Reynolds number Re_i | r_i ω_i d/ν | `VIROTINT·(REXT−RINT)·(1/NU)` |
-| Outer Reynolds number Re_o | r_o ω_o d/ν | `VIROTEXT·(REXT−RINT)·(1/NU)` |
+| Radius ratio η | r_i/r_o | `rint/rext` |
+| Aspect ratio Γ | L_z/d | `height/(rext−rint)` |
+| Inner Reynolds number Re_i | r_i ω_i d/ν | `v_inner·(rext−rint)·(inv_nu)` |
+| Outer Reynolds number Re_o | r_o ω_o d/ν | `v_outer·(rext−rint)·(inv_nu)` |
 
 At startup the code prints Re_s, R_Ω and the lab-frame Re_i, Re_o, computed from the input
 values.
 
 Example: the stationary-inner-cylinder case O2 of Ostilla-Mónico et al. (2016) has
-`RINT` = 1, `REXT` = 1.1, `VIROTINT` = 0, `VIROTEXT` = 1.1 and `1/NU` = 2·10⁶. That gives
+`rint` = 1, `rext` = 1.1, `v_inner` = 0, `v_outer` = 1.1 and `inv_nu` = 2·10⁶. That gives
 Re_o = 1.1 × 0.1 × 2·10⁶ = 2.2·10⁵.
 
-### 2.3 Rotating-frame parameters (`IROTFRAME` = 1)
+### 2.3 Rotating-frame parameters (`irotframe` = 1)
 
 Follow Dubrulle et al. (2005) and Sacco, Verzicco & Ostilla-Mónico (2019). Choose the frame
 rotation Ω_rf such that the cylinders move at u_i = +U/2 and u_o = −U/2. Then:
@@ -102,11 +102,11 @@ and the equations, in units of d and U, read
 ∂u/∂t + (u·∇)u + R_Ω ẑ × u = −∇p + Re_s⁻¹ ∇²u .
 ```
 
-With `IROTFRAME` = 1, the code sets the remaining parameters itself. It keeps lengths in
+With `irotframe` = 1, the code sets the remaining parameters itself. It keeps lengths in
 units of r_i and velocities in units of U:
 
 ```
-VIROTINT = +1/2,  VIROTEXT = −1/2,  1/NU = Re_s/d,  ROTP = R_Ω/d
+v_inner = +1/2,  v_outer = −1/2,  inv_nu = Re_s/d,  rotp = R_Ω/d
 ```
 
 Any values of these four given in the input file are ignored. The time unit is r_i/U, so
@@ -148,16 +148,13 @@ Re_s = 2·0.90909·2.2e5/1.90909 = 209523.8095
 R_Ω  = −0.1
 ```
 
-The `bou.in` block is:
+In `input.nml`:
 
+```fortran
+&physics   irotframe = 1, re_s = 209523.8095, r_omega = -0.1 /
 ```
- IROTFRAME   RE_S          R_OMEGA
-   1         209523.8095   -0.1
-```
 
-or, in `input.nml`: `IROTFRAME = 1, RE_S = 209523.8095, R_OMEGA = -0.1`.
-
-This sets `1/NU` = 2095238.095 and `ROTP` = −1.
+This sets `inv_nu` = 2095238.095 and `rotp` = −1.
 
 **Sign convention:** Ω_rf is positive along +ẑ, i.e. in the direction of +θ. The rotating
 frame was checked against a lab-frame run at the same parameters. After one time unit the
@@ -181,8 +178,8 @@ J_lam = 2 r_i² r_o² (ω_i − ω_o) ν / (r_o² − r_i²)
 
 - **Spatial discretisation:** second-order central finite differences on a staggered
   grid. The scheme conserves energy in the inviscid limit (Verzicco & Orlandi 1996).
-- **Time integration** (`NSST`): either 3-stage low-storage RK3 (`NSST` = 3) or AB2
-  (`NSST` = 1). Nonlinear terms, Coriolis terms and the θ and z viscous terms are
+- **Time integration** (`nsst`): either 3-stage low-storage RK3 (`nsst` = 3) or AB2
+  (`nsst` = 1). Nonlinear terms, Coriolis terms and the θ and z viscous terms are
   explicit. The radial viscous terms are implicit (Crank–Nicolson), with one tridiagonal
   solve per (θ, z) column.
 - **Pressure:** fractional-step projection at every sub-step. The pressure Poisson
@@ -195,9 +192,9 @@ J_lam = 2 r_i² r_o² (ω_i − ω_o) ν / (r_o² − r_i²)
 
 | Direction | Points | Faces | Centres |
 |---|---|---|---|
-| θ | `NTM` cells | `tc(i) = (i−1)·2π/(LAMB·NTM)` | `tm(i) = (i−½)·2π/(LAMB·NTM)` |
-| z | `NZM` cells | `zc(j) = (j−1)·ALX3D/NZM` | `zm(j) = (j−½)·ALX3D/NZM` |
-| r | `NRM` cells | `rc(k)`, k = 1…NRM+1, with `rc(1) = RINT`, `rc(NRM+1) = REXT` | `rm(k) = (rc(k)+rc(k+1))/2` |
+| θ | `nth` cells | `tc(i) = (i−1)·2π/(lamb·nth)` | `tm(i) = (i−½)·2π/(lamb·nth)` |
+| z | `nz` cells | `zc(j) = (j−1)·height/nz` | `zm(j) = (j−½)·height/nz` |
+| r | `nr` cells | `rc(k)`, k = 1…nr+1, with `rc(1) = rint`, `rc(nr+1) = rext` | `rm(k) = (rc(k)+rc(k+1))/2` |
 
 Each variable lives at a different point:
 
@@ -208,13 +205,13 @@ Each variable lives at a different point:
 | `qz` | tm | zc (faces) | rm |
 | `pr` | tm | zm | rm |
 
-**Radial stretching** (`ISTR`, `STR3`):
+**Radial stretching** (`istr_r`, `str_r`):
 
-| `ISTR` | Grid |
+| `istr_r` | Grid |
 |---|---|
 | 0 | Uniform. |
-| 4 | tanh clustering at both walls: `rc = RINT + d·(1 + tanh(STR3·ξ)/tanh(STR3))/2`, with ξ ∈ [−1, 1]. Larger `STR3` clusters more. |
-| 6 | Clipped Chebyshev (cosine) distribution. Built from `NR + 2·int(STR3)` Gauss–Chebyshev points, dropping `int(STR3)` points at each end. Larger `STR3` gives a more uniform grid, i.e. weaker clustering. |
+| 4 | tanh clustering at both walls: `rc = rint + d·(1 + tanh(str_r·ξ)/tanh(str_r))/2`, with ξ ∈ [−1, 1]. Larger `str_r` clusters more. |
+| 6 | Clipped Chebyshev (cosine) distribution. Built from `nr + 1 + 2·int(str_r)` Gauss–Chebyshev points, dropping `int(str_r)` points at each end. Larger `str_r` gives a more uniform grid, i.e. weaker clustering. |
 
 The grid is written to `radcor.out` and `cordin_info.h5` (§9.1).
 
@@ -222,54 +219,45 @@ Resolution guidance: the first cell should resolve the viscous sublayer of the m
 turbulent wall. A rough target is r⁺ < 1 for the first point and about 10 points within
 r⁺ < 10.
 
-**FFT-friendly sizes:** `NTM` and `NZM` should factor into small primes (2, 3, 5).
+**FFT-friendly sizes:** `nth` and `nz` should factor into small primes (2, 3, 5).
 
 ## 4. Building
 
 You need:
 
-- a Fortran 90 compiler;
-- an MPI library;
-- **parallel** HDF5, built with Fortran support (provides `h5pfc`);
+- a Fortran compiler and an MPI library;
+- **parallel** HDF5 with Fortran support (it provides the wrapper `h5pfc`);
 - FFTW3 (double precision);
-- LAPACK and BLAS (or MKL).
+- LAPACK and BLAS. Use an optimised one (OpenBLAS or MKL).
 
-Edit the top of the `Makefile`:
-
-```make
-# GNU (default)
-FC = h5pfc -O3 -cpp -fopenmp
-# Intel
-#FC = h5pfc -ip -ipo -O3 -fpp -xAVX -qopenmp
-LINKS = -llapack -lblas -lfftw3          # or MKL, e.g. -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
+```bash
+make          # builds ./boutnp;  make -j4 also works
+make clean    # removes the objects, modules and the program
 ```
 
-Then run `make` to produce the executable `boutnp`. `make clean` removes the objects and
-modules.
+The top of the `Makefile` sets the compiler (`FC`), the options (`FFLAGS`) and the libraries
+(`LIBS`). It is set for gfortran, with lines to uncomment for the Intel compiler, MKL and a
+debugging build. The current version was tested with gfortran only.
 
-Notes:
-
-- **Real precision:** the code is always double precision, and no compiler flag is needed.
-  The kind `dp` is defined in `precision_mod` (`param.F90`). In new code, declare
-  `real(dp)` and `complex(dp)`, write constants as `0.5d0`, and convert integers with
-  `real(i,dp)`. The old flags (`-fdefault-real-8 -fdefault-double-8`, `-DDOUBLE_PREC`)
-  are harmless with GNU.
-- **gfortran ≥ 10:** the MPI calls in 2DECOMP need `-fallow-argument-mismatch`.
-- **OpenMP:** remove `-fopenmp` / `-qopenmp` for a pure-MPI build. Both builds give
-  bit-identical results.
-- **Round-off between identical runs:** FFTW times several algorithms at startup
-  (`FFTW_PATIENT`) and may pick a different one from run to run, which changes the results
-  at round-off level. For strictly reproducible runs, set `FFTW_PATIENT=64`
-  (i.e. `FFTW_ESTIMATE`) in `param.F90`.
-- **Debugging:** use `-O0 -fcheck=bounds` (GNU) or `-C` (Intel). The interpolation and
-  OpenMP fixes were tested with bounds checking.
-- **Build order:** the module files `param.o`, `decomp_2d.o` and `decomp_2d_fft.o` are
-  built first. If a parallel `make -j` fails, run `make` once serially.
+- **Real precision.** Every real is declared double precision in the source, so flags such as
+  `-r8` or `-fdefault-real-8` are not needed. The kind `dp` is defined in `precision_mod`
+  (`param.F90`). In new code, declare `real(dp)` and `complex(dp)`, write constants as
+  `0.5d0` and convert integers with `real(i,dp)`.
+- **gfortran 10 or later** needs `-fallow-argument-mismatch` for the MPI calls. Older
+  versions do not know that flag.
+- **`-march=native`** makes a program for the processor that compiles it. Remove it if the
+  compute nodes have a different one.
+- **OpenMP** is on by default. Remove `-fopenmp` for an MPI-only program. With one thread the results
+  are identical to those of the MPI-only build. With more, the fields are identical and volume sums
+  such as the dissipation change at round-off.
+- **Round-off between identical runs:** FFTW times several algorithms at startup (`FFTW_PATIENT`) and
+  may pick a different one from run to run, which changes the results at round-off level. For strictly
+  reproducible runs, set `FFTW_PATIENT=64` (i.e. `FFTW_ESTIMATE`) in `param.F90`.
 
 ## 5. Running
 
-1. Create a run directory containing `boutnp`, the input file (`input.nml` or `bou.in`)
-   and, if you use radial cuts, `rcuts.in`. For a restart, also copy in `continua_*.h5`.
+1. Create a run directory containing `boutnp` and `input.nml`. For a restart, also copy in
+   `continua_*.h5`.
 2. Create the output directories. The code does not create them, and an HDF5 write into a
    missing directory aborts the run:
 
@@ -287,13 +275,13 @@ Notes:
 **MPI layout:** 2DECOMP chooses a p_row × p_col processor grid automatically. In the
 radial (x) pencils, p_row splits z and p_col splits θ. The transposed pencils also split
 r, so every rank must get at least one point in each direction it is split along. In
-practice, keep p_row and p_col at or below the smallest of `NRM`, `NZM` and `NTM`. Rank
+practice, keep p_row and p_col at or below the smallest of `nr`, `nz` and `nth`. Rank
 counts that divide the grid sizes evenly give balanced pencils.
 
 **Hybrid runs:** threads are used inside the explicit, implicit, correction and
 diagnostic loops. Typical choices are 1–8 threads per rank, with ranks × threads = cores.
 
-**Batch scripts:** `job.sbatch` is a SLURM template. Set `WALLTIMEMAX` (in seconds) below
+**Batch scripts:** `job.sbatch` is a SLURM template. Set `walltimemax` (in hours) below
 the queue limit, leaving enough time to write the restart files. At large resolution this
 can take minutes (O2 at 768×1024×1024 writes about 19 GB). The code writes restart files
 **only on a normal stop** (§8.1), so a job killed by the scheduler loses everything since
@@ -304,58 +292,159 @@ the last restart.
 non-zero status. Older versions never called `MPI_FINALIZE`, so they reported a non-zero
 status for every stop.
 
-## 6. Input file: `input.nml` or `bou.in`
+## 6. Input file `input.nml`
 
-There are two input formats with the same parameters. If the run directory contains
-`input.nml`, the code reads it and ignores `bou.in`; otherwise it reads `bou.in`. The
-startup printout says which file was used.
+The run parameters are a Fortran namelist, split into groups. Inside a group, entries are
+`name = value` in any order, and `!` starts a comment. Anything left out keeps its default. A
+misspelt name, or a missing required entry, stops the run with a message. The repository's
+`input.nml` is a commented example.
 
-**Namelist, `input.nml`.** This is one Fortran namelist group, `&input … /`. Parameters
-are given by name, in any order, and `!` starts a comment:
+At startup, rank 0 writes every value it used to `input_used.nml`. Renaming that file to
+`input.nml` repeats the run.
 
-```fortran
-&input
-  NTM = 16, NZM = 32, NRM = 64
-  TOUT = 2e-2, TMAX = 0.5, WALLTIMEMAX = 500
-  ALX3D = 0.2333, REXT = 1.10, ISTR = 6, STR3 = 20.0, LAMB = 20
-  VIROTINT = 1.0, VIROTEXT = 0.0, INV_NU = 1.0e3
-  DTMAX = 1e-3
-/
-```
+| group | entry | default |
+|---|---|---|
+| `&grid` | `nth`, `nr`, `nz`, `rext`, `height`, `lamb` | required |
+| | `rint`, `istr_r`, `str_r` | 1, 0, 0 |
+| `&timestep` | `dt` | required |
+| | `idtv`, `nsst` | 1, 3 |
+| | `cflmax`, `cfllim`, `dtmin`, `dtmax` | 1, 1, 10⁻⁸, `dt` |
+| | `ntst`, `tmax`, `walltimemax` | no limit |
+| | `tout`, `resid`, `vmax` | 1, 10⁻², 10³ |
+| `&physics` | `inv_nu` | required in the lab frame |
+| | `rotp`, `irotframe` | 0, 0 |
+| | `re_s`, `r_omega` | `re_s` required if `irotframe` = 1 |
+| `&walls` | `v_inner`, `v_outer` | 0, 0 |
+| | `ampl_pert`, `freq_pert` | 0, 1 |
+| | `minstrt`, `minstrz`, `multmin` | 0 (no slip) |
+| `&run` | `nread`, `ireset` | 0, 0 |
+| `&output` | `tsta`, `staread` | 0, 0 |
+| | `r_cuts` | none |
+| | `out_thcut`, `out_stwave`, `out_3dfield` | 0 (off) |
+| | `tframe2d`, `tframe3d` | needed for the outputs that are on |
 
-- The names are those of the tables below, except that `1/NU` is called `INV_NU`.
-- **Always required:** `NTM`, `NZM`, `NRM`, `TOUT`, `TMAX`, `WALLTIMEMAX`, `ALX3D`,
-  `REXT`, `LAMB`, `DTMAX`.
-- **Required in some cases:** `STR3` unless `ISTR` = 0; `VIROTINT`, `VIROTEXT` and
-  `INV_NU` in the lab frame; `RE_S` and `R_OMEGA` if `IROTFRAME` = 1; `TFRAME2D` or
-  `TFRAME3D` if the corresponding output is on.
-- **Defaults for the rest:**
+### 6.1 Resolution and time scheme
 
-  | Parameters | Default |
-  |---|---|
-  | `NSST`, `IDTV`, `NREAD`, `IRESET` | 3, 1, 0, 0 |
-  | `NTST` | 10⁹ (stop on `TMAX` or `WALLTIMEMAX`) |
-  | `RINT`, `ISTR` | 1, 6 |
-  | `AMPL_PERT`, `FREQ_PERT`, `ROTP` | 0, 1, 0 |
-  | `RESID`, `CFLMAX`, `CFLLIM` | 10⁻², 1, 1 |
-  | `DTMIN`, `VMAX` | 10⁻⁸, 10³ |
-  | `TSTA`, `STAREAD` | 0, 0 |
-  | `NOUT_RCUT`, `OUT_THCUT`, `OUT_STWAVE`, `OUT_3DFIELD` | 0 (off) |
-  | `MINSTRT`, `MINSTRZ`, `MULTMIN` | 0 (no slip) |
-  | `IROTFRAME` | 0 |
+| Name | Meaning |
+|---|---|
+| `nth`, `nz`, `nr` | Number of cells in θ, z, r. Points are nth+1, nz+1, nr+1. |
+| `nsst` | 3 = RK3 (recommended, the only scheme validated here); 1 = AB2. |
+| `idtv` | 1 = variable time step from `cflmax`, at most `dtmax`; 0 = fixed time step `dt`. |
+| `dt` | The fixed time step, or the one of the first two steps with a variable one. |
+| `nread` | 0 = start from the built-in initial condition; 1 = read `continua_*.h5` (§8). |
 
-- A missing required parameter or a misspelt name stops the run with a message.
+The built-in initial condition is u_θ = 0 everywhere. Small sinusoidal perturbations are
+added to u_r and u_z, with axial wavenumbers 1–4 and amplitude 0.1. The walls are set
+impulsively. This initial field is not divergence-free; the first projection removes the
+divergence.
 
-`input.nml.example` is the namelist version of the `bou.in` in the repository. To convert
-an existing file:
+### 6.2 Run control
+
+| Name | Meaning |
+|---|---|
+| `ntst` | Maximum number of time steps. |
+| `tout` | Interval (in code time) between diagnostic steps. At each one the code writes `vmax.out`, `rms_vel.out` and `torquenu.out`, checks the divergence, accumulates statistics and dumps slices (see below). |
+| `tmax` | Simulated time to run **in this job**. On a restart `tmax` is added to the restart time. |
+| `ireset` | 1 = rewind the log files and, on a restart, reset the time to 0. 0 = append to the logs and continue the time. |
+| `walltimemax` | Wall-clock limit in hours. The run stops normally when it is exceeded. |
+
+The run stops at whichever of `ntst`, `tmax` and `walltimemax` comes first. All three
+count as normal stops and write restart files and statistics.
+
+**Diagnostic steps:** a step is a diagnostic step when `mod(time, tout) < dt`, plus the
+first step. 2D and 3D dumps happen only on diagnostic steps for which also
+`mod(time, tframe) < dt`. `tframe2d` and `tframe3d` should therefore be multiples of
+`tout`. They are also written only once statistics are on (`time > tsta`); with
+`tsta` beyond the end of the job, no 2D or 3D output is written.
+
+### 6.3 Geometry
+
+| Name | Meaning |
+|---|---|
+| `height` | Axial period L_z, in units of r_i. Γ = `height/(rext−rint)`. |
+| `rint` | Inner radius. Leave at 1. |
+| `rext` | Outer radius; η = `rint/rext`. |
+| `istr_r`, `str_r` | Radial stretching, see §3.1. |
+| `lamb` | Rotational symmetry: the azimuthal domain is 2π/`lamb`. |
+
+### 6.4 Wall velocities, viscosity, rotation
+
+| Name | Meaning |
+|---|---|
+| `v_inner` | Inner-wall azimuthal velocity u_θ(r_i). |
+| `v_outer` | Outer-wall azimuthal velocity u_θ(r_o). |
+| `ampl_pert`, `freq_pert` | Modulation of the inner wall: u_θ(r_i, t) = `v_inner` + `ampl_pert`·sin(2π·`freq_pert`·t). `freq_pert` is a frequency in 1/(code time), not an angular frequency. Set `ampl_pert` = 0 to switch it off. |
+| `inv_nu` | Inverse kinematic viscosity. |
+| `rotp` | 2Ω_rf, the Coriolis parameter (§2.1). 0 for a lab-frame run. |
+
+With `irotframe` = 1, the code overrides `v_inner`, `v_outer`, `inv_nu` and `rotp`
+(§2.3). The modulation is still added to the inner wall.
+
+### 6.5 Safety limits and time step
+
+| Name | Meaning |
+|---|---|
+| `resid` | Abort (code 169) if the maximum local divergence exceeds this. |
+| `cflmax` | Target CFL number when `idtv` = 1. About 1.2–1.5 is typical for RK3. |
+| `dtmin`, `dtmax` | Variable dt: the run aborts (code 166) if dt falls below `dtmin`; `dtmax` is its upper bound. |
+| `vmax` | Abort (code 266) if any of max\|u_θ\|, max\|r·u_r\|, max\|u_z\| exceeds this, or is NaN. |
+| `cfllim` | Fixed dt only: abort (code 165) if the CFL exceeds this. |
+
+### 6.6 Statistics
+
+| Name | Meaning |
+|---|---|
+| `tsta` | Statistics, dissipation and 2D/3D dumps start once `time > tsta`. |
+| `staread` | 1 = add new samples to the existing `stats/*.h5` files, if `stats/stafield_master.h5` exists. 0 = start the averages afresh. |
+
+### 6.7 Output switches
+
+| Name | Meaning |
+|---|---|
+| `r_cuts` | Radii of the constant-r cuts, up to 9, in units of r_i. None = no cuts. |
+| `out_thcut` | 1 = write a constant-θ cut (the first θ plane). |
+| `out_stwave` | 1 = write θ-averaged (r, z) fields. |
+| `tframe2d` | Interval for the three 2D outputs above. |
+| `out_3dfield`, `tframe3d` | 1 = write full 3D snapshots every `tframe3d`. |
+
+**Position of the cuts.** Each constant-r cut is written at the cell centre `rm(k)` with
+`rm(k−1) < r < rm(k)`, i.e. the first centre outside the requested radius. A radius at or below
+`rm(1)`, or exactly on a centre, falls back to `k = 1`; the code prints a warning when this happens.
+The chosen indices are written to `rcuts/rcutslocs.out`. To select a particular cell k, give any r
+strictly between `rm(k−1)` and `rm(k)`; take the values from `radcor.out`.
+
+### 6.8 Slip patterns on the inner cylinder
+
+`minstrt`, `minstrz` and `multmin` define stripes of free-slip and no-slip wall on the
+inner cylinder (see `SlipBCs.F90`):
+
+- `0 0 0` (the default) means a fully no-slip wall.
+- With `minstrz` = 0, `minstrt·multmin` azimuthal stripes are no-slip over half their
+  width.
+- With both non-zero, the stripes are inclined (helical), with slope
+  `minstrt/minstrz`.
+
+The pattern moves with the inner wall at angular velocity `v_inner/rint`. The torque in
+`torquenu.out` sums only the no-slip area but is divided by the full wall area. The outer
+cylinder is always no-slip.
+
+### 6.9 Rotating frame
+
+`irotframe` = 1 uses the rotating-frame formulation of §2.3, with `re_s` and `r_omega`. 0 is a
+lab-frame run.
+
+## 7. Old input files
+
+If there is no `input.nml`, the code reads `bou.in` in the old fixed layout, and `rcuts.in` (a header
+line, then the radii of the cuts). The `input_used.nml` it writes is the converted namelist. To convert
+without running the code:
 
 ```bash
-python3 tools/bou2nml.py bou.in input.nml
+python3 tools/bou2nml.py          # reads bou.in and rcuts.in, writes input.nml
 ```
 
-**Positional file, `bou.in`.** `bou.in` alternates header lines and value lines. The code reads each header line as text
-and ignores it; the header must be present but its content is free. Values are
-list-directed (separated by spaces, Fortran `read(*)`).
+`legacy/` has the example in this format. In `bou.in`, header lines, whose text is ignored, alternate
+with value lines:
 
 ```
  NTM  NZM  NRM  NSST  IDTV    NREAD
@@ -382,131 +471,20 @@ MINSTRT (Nx)      MINSTRZ (Nz)     MULTMIN (Nf)
    0         0.0           0.0
 ```
 
-### 6.1 Resolution and time scheme
-
-| Name | Meaning |
+| `bou.in` | `input.nml` |
 |---|---|
-| `NTM`, `NZM`, `NRM` | Number of cells in θ, z, r. Points are NTM+1, NZM+1, NRM+1. |
-| `NSST` | 3 = RK3 (recommended, the only scheme validated here); 1 = AB2. |
-| `IDTV` | 1 = variable time step from `CFLMAX`; 0 = fixed `dt = DTMAX`. |
-| `NREAD` | 0 = start from the built-in initial condition; 1 = read `continua_*.h5` (§8). |
+| `NTM`, `NRM`, `NZM` | `nth`, `nr`, `nz` |
+| `ALX3D` | `height` |
+| `ISTR`, `STR3` | `istr_r`, `str_r` |
+| `VIROTINT`, `VIROTEXT` | `v_inner`, `v_outer` |
+| `1/NU` | `inv_nu` |
+| `NOUT_RCUT` and `rcuts.in` | `r_cuts` |
+| `WALLTIMEMAX`, in **seconds** | `walltimemax`, in **hours** |
+| `DTMIN`: first two steps and lower bound | `dt`: first two steps; `dtmin`: lower bound |
+| `DTMAX` with `IDTV` = 0 | `dt` |
 
-The built-in initial condition is u_θ = 0 everywhere. Small sinusoidal perturbations are
-added to u_r and u_z, with axial wavenumbers 1–4 and amplitude 0.1. The walls are set
-impulsively. This initial field is not divergence-free; the first projection removes the
-divergence.
-
-### 6.2 Run control
-
-| Name | Meaning |
-|---|---|
-| `NTST` | Maximum number of time steps. |
-| `TOUT` | Interval (in code time) between diagnostic steps. At each one the code writes `vmax.out`, `rms_vel.out` and `torquenu.out`, checks the divergence, accumulates statistics and dumps slices (see below). |
-| `TMAX` | Simulated time to run **in this job**. On a restart `TMAX` is added to the restart time. |
-| `IRESET` | 1 = rewind the log files and, on a restart, reset the time to 0. 0 = append to the logs and continue the time. |
-| `WALLTIMEMAX` | Wall-clock limit in seconds. The run stops normally when it is exceeded. |
-
-The run stops at whichever of `NTST`, `TMAX` and `WALLTIMEMAX` comes first. All three
-count as normal stops and write restart files and statistics.
-
-**Diagnostic steps:** a step is a diagnostic step when `mod(time, TOUT) < dt`, plus the
-first step. 2D and 3D dumps happen only on diagnostic steps for which also
-`mod(time, TFRAME) < dt`. `TFRAME2D` and `TFRAME3D` should therefore be multiples of
-`TOUT`. They are also written only once statistics are on (`time > TSTA`); with
-`TSTA` beyond the end of the job, no 2D or 3D output is written.
-
-### 6.3 Geometry
-
-| Name | Meaning |
-|---|---|
-| `ALX3D` | Axial period L_z, in units of r_i. Γ = `ALX3D/(REXT−RINT)`. |
-| `RINT` | Inner radius. Leave at 1. |
-| `REXT` | Outer radius; η = `RINT/REXT`. |
-| `ISTR`, `STR3` | Radial stretching, see §3.1. |
-| `LAMB` | Rotational symmetry: the azimuthal domain is 2π/`LAMB`. |
-
-### 6.4 Wall velocities, viscosity, rotation
-
-| Name | Meaning |
-|---|---|
-| `VIROTINT` | Inner-wall azimuthal velocity u_θ(r_i). |
-| `VIROTEXT` | Outer-wall azimuthal velocity u_θ(r_o). |
-| `AMPL_PERT`, `FREQ_PERT` | Modulation of the inner wall: u_θ(r_i, t) = `VIROTINT` + `AMPL_PERT`·sin(2π·`FREQ_PERT`·t). `FREQ_PERT` is a frequency in 1/(code time), not an angular frequency. Set `AMPL_PERT` = 0 to switch it off. |
-| `1/NU` | Inverse kinematic viscosity. |
-| `ROTP` | 2Ω_rf, the Coriolis parameter (§2.1). 0 for a lab-frame run. |
-
-With `IROTFRAME` = 1, the code overrides `VIROTINT`, `VIROTEXT`, `1/NU` and `ROTP`
-(§2.3). The modulation is still added to the inner wall.
-
-### 6.5 Safety limits and time step
-
-| Name | Meaning |
-|---|---|
-| `RESID` | Abort (code 169) if the maximum local divergence exceeds this. |
-| `CFLMAX` | Target CFL number when `IDTV` = 1. About 1.2–1.5 is typical for RK3. |
-| `DTMIN` | Variable dt: the first two steps use `dt = DTMIN`; the run aborts (code 166) if the CFL-based dt falls below `DTMIN`. |
-| `DTMAX` | Variable dt: upper bound on dt. Fixed dt: the time step itself. |
-| `VMAX` | Abort (code 266) if any of max\|u_θ\|, max\|r·u_r\|, max\|u_z\| exceeds this, or is NaN. |
-| `CFLLIM` | Fixed dt only: abort (code 165) if the CFL exceeds this. |
-
-### 6.6 Statistics
-
-| Name | Meaning |
-|---|---|
-| `TSTA` | Statistics, dissipation and 2D/3D dumps start once `time > TSTA`. |
-| `STAREAD` | 1 = add new samples to the existing `stats/*.h5` files, if `stats/stafield_master.h5` exists. 0 = start the averages afresh. |
-
-### 6.7 Output switches
-
-| Name | Meaning |
-|---|---|
-| `NOUT_RCUT` | Number of constant-r cuts to write (0–9). Their radii are read from `rcuts.in`. |
-| `OUT_THCUT` | 1 = write a constant-θ cut (the first θ plane). |
-| `OUT_STWAVE` | 1 = write θ-averaged (r, z) fields. |
-| `TFRAME2D` | Interval for the three 2D outputs above. |
-| `OUT_3DFIELD`, `TFRAME3D` | 1 = write full 3D snapshots every `TFRAME3D`. |
-
-### 6.8 Slip patterns on the inner cylinder
-
-`MINSTRT`, `MINSTRZ` and `MULTMIN` define stripes of free-slip and no-slip wall on the
-inner cylinder (see `SlipBCs.F90`):
-
-- `0 0 0` (the default) means a fully no-slip wall.
-- With `MINSTRZ` = 0, `MINSTRT·MULTMIN` azimuthal stripes are no-slip over half their
-  width.
-- With both non-zero, the stripes are inclined (helical), with slope
-  `MINSTRT/MINSTRZ`.
-
-The pattern moves with the inner wall at angular velocity `VIROTINT/RINT`. The torque in
-`torquenu.out` sums only the no-slip area but is divided by the full wall area. The outer
-cylinder is always no-slip.
-
-### 6.9 Rotating frame (optional)
-
-In `bou.in` this is an optional last block, a header line followed by `IROTFRAME RE_S R_OMEGA`:
-
-- If it is missing, or `IROTFRAME` = 0, the run is a lab-frame run and older
-  `bou.in` files work unchanged.
-- If `IROTFRAME` = 1, the code uses the rotating-frame formulation of §2.3.
-- Any other value stops the run.
-
-## 7. Input file `rcuts.in`
-
-`rcuts.in` holds one header line followed by `NOUT_RCUT` radii, in units of r_i:
-
-```
-POSITION OF SLABS
- 1.00065   1.025   1.05
-```
-
-Each cut is written at the cell centre `rm(k)` with `rm(k−1) < r < rm(k)`, i.e. the first
-centre outside the requested radius. A radius at or below `rm(1)`, or exactly on a
-centre, falls back to `k = 1`; the code prints a warning when this happens. The chosen
-indices are written to `rcuts/rcutslocs.out`.
-To select a particular cell k, give any r strictly between `rm(k−1)` and `rm(k)`; take the
-values from `radcor.out`.
-
-If `rcuts.in` is missing, the code switches the cuts off and prints a warning.
+The other names are the same. The single-group `&input` namelist of an unreleased development version
+is no longer read.
 
 ## 8. Restarts, interpolation and frame conversion
 
@@ -522,15 +500,15 @@ On a normal stop the code writes:
 The code writes no periodic checkpoints. The files overwrite the previous restart in
 place, so keep a copy of the last good restart before resubmitting.
 
-To restart, set `NREAD` = 1:
+To restart, set `nread` = 1:
 
-- `time` is taken from the master file, unless `IRESET` = 1.
-- `TMAX` is added to that time.
+- `time` is taken from the master file, unless `ireset` = 1.
+- `tmax` is added to that time.
 - The pressure is not stored; the first projection rebuilds it.
 
 ### 8.2 Changing the grid
 
-If any of `NTM`, `NZM`, `NRM`, `ISTR` or `STR3` differs from the master file, the restart
+If any of `nth`, `nz`, `nr`, `istr_r` or `str_r` differs from the master file, the restart
 is interpolated onto the new grid (`interp.F90`):
 
 - **Method:** trilinear interpolation, using each variable's own staggered positions.
@@ -539,12 +517,12 @@ is interpolated onto the new grid (`interp.F90`):
   depend on the number of ranks.
 - **Resolution ratio:** any ratio works, coarser or finer, and in each direction
   independently.
-- **Grid types:** the old grid may use `ISTR` = 0, 4 or 6.
+- **Grid types:** the old grid may use `istr_r` = 0, 4 or 6.
 - **Accuracy:** the error is O(h²), as expected for linear interpolation. On a fine
   turbulent field it is far below the turbulent fluctuations. Interpolated fields are not
   exactly divergence-free; the first projection fixes that.
 
-`RINT`, `REXT`, `ALX3D` and `LAMB` must be the same as in the old run. The code does not
+`rint`, `rext`, `height` and `lamb` must be the same as in the old run. The code does not
 check this.
 
 ### 8.3 `tools/to_rotframe.py`
@@ -569,9 +547,9 @@ python3 tools/to_rotframe.py --src run_lab --dst x --dry-run
 |---|---|
 | `--src`, `--dst` | Source and destination directories. `--dst` receives `continua_qt/qr/qz.h5` and a new `continua_master.h5`. |
 | `--old-names` | Source files are `continua_q1/q2/q3.h5` (2016 naming). |
-| `--vi`, `--vo`, `--rotp`, `--ren` | Source `VIROTINT`, `VIROTEXT`, `ROTP` and `1/NU`. Defaults are read from the master file. |
+| `--vi`, `--vo`, `--rotp`, `--ren` | Source `v_inner`, `v_outer`, `rotp` and `inv_nu`. Defaults are read from the master file. |
 | `--istr`, `--str` | Source grid stretching, when the master file lacks them. |
-| `--dry-run` | Print the transformation and the `bou.in` block without writing anything. |
+| `--dry-run` | Print the transformation and the `&physics` entries without writing anything. |
 
 **Transformation.** Let V_i, V_o be the source wall velocities. First compute the extra
 frame rotation and the new wall-velocity difference:
@@ -589,9 +567,9 @@ qt' = s (qt − ΔΩ r)/|U|,   qr' = qr/|U|,   qz' = qz/|U|,   t' = t |U|
 
 If U < 0 (ω_o > ω_i, as in pure outer-cylinder rotation), the field is also mirrored
 θ → −θ. That way the inner wall moves at +½, as the code expects. The mirror maps
-θ-face index i → (NTM − i) mod NTM and θ-centre index i → NTM − 1 − i (0-based).
+θ-face index i → (nth − i) mod nth and θ-centre index i → nth − 1 − i (0-based).
 
-The script prints the `IROTFRAME RE_S R_OMEGA` block to paste into `bou.in`. The grid is
+The script prints the `&physics` entries for `input.nml`. The grid is
 unchanged, so no interpolation happens at the restart.
 
 Statistics, slices and logs from the converted run are in rotating-frame units. To get
@@ -605,7 +583,7 @@ All files are written by rank 0 unless noted.
 **File names:** times in file names are `itime = nint(1000·time)`, as 8 digits, so
 `slab1vt_00012500.h5` is t = 12.5. From t = 100 000 on, the field just becomes wider
 (`qt_100000050.h5`). A dump never overwrites an earlier file. If the name is taken, `_1`,
-`_2`, … is appended (`qt_00012500_1.h5`). That happens after a restart with `IRESET = 1`,
+`_2`, … is appended (`qt_00012500_1.h5`). That happens after a restart with `ireset = 1`,
 which resets the clock, or for frames less than 0.001 apart. Read the exact time from the
 file (`ms_*.h5` for 3D snapshots), not from the name.
 
@@ -613,7 +591,7 @@ file (`ms_*.h5` for 3D snapshots), not from the name.
 
 | File | Contents |
 |---|---|
-| `radcor.out` | Columns k, rc(k), rm(k), g2rc(k), g2rm(k). The last two are the local stretching factors dr·NRM. |
+| `radcor.out` | Columns k, rc(k), rm(k), g2rc(k), g2rm(k). The last two are the local stretching factors dr·nr. |
 | `cordin_info.h5` | Datasets `rm`, `rc`, `tm`, `zm`. |
 
 ### 9.2 Time series (ASCII, one line per diagnostic step)
@@ -623,9 +601,9 @@ file (`ms_*.h5` for 3D snapshots), not from the name.
 | `vmax.out` | t, max\|u_θ\|, max\|r·u_r\|, max\|u_z\| |
 | `rms_vel.out` | t, ⟨u_θ²⟩, ⟨u_r²⟩, ⟨u_z²⟩. Volume-averaged **mean squares**, not rms; take the square root yourself. They include the mean flow. |
 | `torquenu.out` | t, Nu_ω at the inner cylinder, Nu_ω at the outer cylinder. Torque over laminar torque, §2.4. The wall shear is the one-sided difference of u_θ/r between the wall and the first cell centre, with r³ at their midpoint. This is exact for a linear viscous sublayer and accurate to O(Δr²) for the laminar profile. Statistically stationary flow has equal means at both walls. |
-| `dissipnu.out` | t, volume-averaged dissipation 2ν⟨S:S⟩ over its laminar value. Written only when `time > TSTA`. In a converged, well-resolved run its mean equals Nu_ω. |
+| `dissipnu.out` | t, volume-averaged dissipation 2ν⟨S:S⟩ over its laminar value. Written only when `time > tsta`. In a converged, well-resolved run its mean equals Nu_ω. |
 
-The logs are appended to unless `IRESET` = 1.
+The logs are appended to unless `ireset` = 1.
 
 `wnus.sh` prints the means of `torquenu.out` and `dissipnu.out` over the second half and
 over the whole file. `wrms.sh` does the same for `rms_vel.out`. It also reads
@@ -633,7 +611,7 @@ over the whole file. `wrms.sh` does the same for `rms_vel.out`. It also reads
 
 ### 9.3 Statistics (`stats/`)
 
-Statistics start once `time > TSTA` and accumulate one sample per diagnostic step. Each
+Statistics start once `time > tsta` and accumulate one sample per diagnostic step. Each
 sample is an average over θ, so the files hold 2D (r, z) fields. Average over z yourself
 in post-processing.
 
@@ -648,10 +626,10 @@ of samples, not a time, to get means:
 | `pr_mean`, `pr_rms` | Pressure and its second moment |
 | `vtvr_mean`, `vrvz_mean`, `vtvz_mean` | ⟨u_θu_r⟩, ⟨u_ru_z⟩, ⟨u_θu_z⟩ with every factor interpolated to the cell centre |
 | `disste` | Local dissipation ν\|∇u\|² (θ-averaged) |
-| `stafield_master.h5` | `averaging_time` (number of samples), `R_cordin` (= rm), `Th_cordin`, `Z_cordin`, `Reynolds Number` (= 1/NU), `R_Omega` (R_Ω in the frame where the walls move at ±U/2, also for lab-frame runs), `ROTP` (= 2Ω_rf, code units). Files written before December 2026 hold `ROTP` under the name `R_Omega`. |
+| `stafield_master.h5` | `averaging_time` (number of samples), `R_cordin` (= rm), `Th_cordin`, `Z_cordin`, `Reynolds Number` (= inv_nu), `R_Omega` (R_Ω in the frame where the walls move at ±U/2, also for lab-frame runs), `ROTP` (= 2Ω_rf, code units). Files written before December 2026 hold `ROTP` under the name `R_Omega`. |
 
 Each statistics file holds one dataset with the same name as the file. Its shape in h5py
-is (NZM, NRM). The radial index runs over rm for vt, vz and pr, and over rc(1…NRM) for vr.
+is (nz, nr). The radial index runs over rm for vt, vz and pr, and over rc(1…nr) for vr.
 
 Example (Python):
 
@@ -670,16 +648,16 @@ Because `ut_rms` above is computed in each (r, z) cell before the axial average,
 excludes the Taylor-roll contribution. For the total fluctuation about the axially
 averaged mean, use `np.sqrt(u2.mean(0) - ut.mean(0)**2)`.
 
-Statistics are written only on a normal stop. With `STAREAD` = 1 they are added to the
+Statistics are written only on a normal stop. With `staread` = 1 they are added to the
 existing files, and `averaging_time` is summed too.
 
 ### 9.4 2D slices
 
 | Directory / file | Contents |
 |---|---|
-| `rcuts/slab{m}vt_{itime}.h5`, `…vr_…`, `…vz_…` | Constant-r cut number m (1–9) at `rm(kslab(m))`. Datasets `vt`, `vr`, `vz`, each with h5py shape (NTM, NZM). `vt` sits at (tc, zm), `vr` = u_r interpolated to the cell centre (tm, zm), `vz` at (tm, zc). Indices are in `rcuts/rcutslocs.out`. |
-| `thcut/slab{vt,vr,vz}_{itime}.h5` | Constant-θ cut at the first θ plane, h5py shape (NZM, NRM), datasets `vt`, `vr`, `vz`: u_θ at (tc(1), zm, rm), u_r interpolated to the cell centre (tm(1), zm, rm), u_z at (tm(1), zc, rm). |
-| `stave/slab{vt,vr,vz}_ax_{itime}.h5` | θ-averaged fields, shape (NZM, NRM), datasets `vt`, `vr`, `vz`. |
+| `rcuts/slab{m}vt_{itime}.h5`, `…vr_…`, `…vz_…` | Constant-r cut number m (1–9) at `rm(kslab(m))`. Datasets `vt`, `vr`, `vz`, each with h5py shape (nth, nz). `vt` sits at (tc, zm), `vr` = u_r interpolated to the cell centre (tm, zm), `vz` at (tm, zc). Indices are in `rcuts/rcutslocs.out`. |
+| `thcut/slab{vt,vr,vz}_{itime}.h5` | Constant-θ cut at the first θ plane, h5py shape (nz, nr), datasets `vt`, `vr`, `vz`: u_θ at (tc(1), zm, rm), u_r interpolated to the cell centre (tm(1), zm, rm), u_z at (tm(1), zc, rm). |
+| `stave/slab{vt,vr,vz}_ax_{itime}.h5` | θ-averaged fields, shape (nz, nr), datasets `vt`, `vr`, `vz`. |
 
 ### 9.5 3D snapshots (`fullff/`)
 
@@ -687,29 +665,26 @@ existing files, and `averaging_time` is summed too.
   as the restart files.
 - `ms_{itime}.h5` holds `time`, `rint`, `rext`, `istr`, `str`, `alx3` and `lamb`.
 
-To write snapshots, set in `bou.in`:
+To write snapshots, set
 
+```fortran
+&output    out_3dfield = 1, tframe3d = 0.5 /
 ```
- OUT_3DFIELD TFRAME3D
-   1          0.5
-```
 
-(`OUT_3DFIELD = 1, TFRAME3D = 0.5` in `input.nml`)
-
-and keep `TSTA` below the times you want, since snapshots are only written while
-statistics are on. `TFRAME3D` must be a multiple of `TOUT`. The directory `fullff/` must
+and keep `tsta` below the times you want, since snapshots are only written while
+statistics are on. `tframe3d` must be a multiple of `tout`. The directory `fullff/` must
 exist.
 
-Each snapshot is the size of a restart: 3 × 8·NTM·NZM·(NRM+1) bytes. That is about 19 GB
+Each snapshot is the size of a restart: 3 × 8·nth·nz·(nr+1) bytes. That is about 19 GB
 for O2 and about 175 GB for I2.
 
 A snapshot can also be used as a restart. Copy it to `continua_{qt,qr,qz}.h5` and build a
-`continua_master.h5` from `ms_*.h5` with `nth = NTM+1`, `nz = NZM+1`, `nr = NRM+1`.
+`continua_master.h5` from `ms_*.h5` whose `nth`, `nz` and `nr` are the numbers of cells plus one.
 
 ### 9.6 Layout of 3D fields
 
 Fortran writes `var(nr, nzm, nthm)` with r the fastest index, so h5py and NumPy see shape
-**(NTM, NZM, NRM+1)**:
+**(nth, nz, nr+1)**:
 
 ```python
 qt = h5py.File('continua_qt.h5')['var'][()]    # qt[i, j, k]
@@ -717,38 +692,40 @@ qt = h5py.File('continua_qt.h5')['var'][()]    # qt[i, j, k]
 
 | Array | θ (index i) | z (index j) | r (index k) |
 |---|---|---|---|
-| `qt[i,j,k]` | tc(i) | zm(j) | rm(k), k < NRM |
-| `qr[i,j,k]` | tm(i) | zm(j) | rc(k), k ≤ NRM; holds r·u_r, zero at both walls |
-| `qz[i,j,k]` | tm(i) | zc(j) | rm(k), k < NRM |
+| `qt[i,j,k]` | tc(i) | zm(j) | rm(k), k < nr |
+| `qr[i,j,k]` | tm(i) | zm(j) | rc(k), k ≤ nr; holds r·u_r, zero at both walls |
+| `qz[i,j,k]` | tm(i) | zc(j) | rm(k), k < nr |
 
-Indices are 0-based. For `qt` and `qz` the last radial entry (k = NRM) is not a physical
+Indices are 0-based. For `qt` and `qz` the last radial entry (k = nr) is not a physical
 point.
 
 ## 10. Exit codes and troubleshooting
 
 | Code | Message | Meaning | Restart and statistics written? |
 |---|---|---|---|
-| 333 | `time greater than tmax` | Reached `TMAX`. | yes |
-| 334 | `walltime greater than walltimemax` | Reached `WALLTIMEMAX`. | yes |
-| 555 | `Maximum number of timesteps reached` | Reached `NTST`. | yes |
-| 165 | `cfl too large` | Fixed dt: CFL > `CFLLIM`. | no |
-| 166 | `dt too small` | Variable dt below `DTMIN`. | no |
-| 169 | `too large local residue for mass conservation` | Divergence > `RESID`; the location is printed. | no |
-| 266 | `velocities diverged` | Velocities exceed `VMAX`. | no |
+| 333 | `time greater than tmax` | Reached `tmax`. | yes |
+| 334 | `walltime greater than walltimemax` | Reached `walltimemax`. | yes |
+| 555 | `Maximum number of timesteps reached` | Reached `ntst`. | yes |
+| 165 | `cfl too large` | Fixed dt: CFL > `cfllim`. | no |
+| 166 | `dt too small` | Variable dt below `dtmin`. | no |
+| 169 | `too large local residue for mass conservation` | Divergence > `resid`; the location is printed. | no |
+| 266 | `velocities diverged` | Velocities exceed `vmax`. | no |
 
 Common problems:
 
 - **Crash at the first output:** a missing output directory (§5).
 - **Code 166 or 266 shortly after a restart at higher Re or on a coarser grid:** lower
-  `CFLMAX` or `DTMAX`, or ramp up the Reynolds number gradually.
+  `cflmax` or `dtmax`, or ramp up the Reynolds number gradually.
 - **Code 169 with a new stretching:** the radial grid is too strongly stretched for the
-  pressure solver. Reduce the clustering, i.e. use a larger `STR3` for `ISTR` = 6.
-- **Restart starts at the wrong time:** `IRESET` = 1 resets the time to 0. Use 0 to
+  pressure solver. Reduce the clustering, i.e. use a larger `str_r` for `istr_r` = 6.
+- **Restart starts at the wrong time:** `ireset` = 1 resets the time to 0. Use 0 to
   continue.
 
 ## 11. Change log and known issues
 
 ### 11.1 Changes since the first upload
+
+Input names in this section are those of the old `bou.in` (§7).
 
 1. **OpenMP.** Three bugs are fixed:
    - `ImplicitAndUpdateQZ` declared `udxz` and `ocylsl` as `PRIVATE`. They were
@@ -855,9 +832,10 @@ Common problems:
 11. **Double precision without compiler flags.** All variables, constants and conversions are
     explicitly double, and 2DECOMP is always built in double. With fixed FFTW plans the
     output is bit-identical to that of the previous version built with the flags.
-12. **Namelist input.** `input.nml` is an alternative to `bou.in` (§6), and
-    `tools/bou2nml.py` converts `bou.in` to it. `bou.in` files work unchanged. An invalid
-    `ISTR` or `IROTFRAME` now stops the run with a non-zero exit status.
+12. **Namelist input.** `input.nml`, with the groups of §6, replaces `bou.in` and `rcuts.in`. The
+    wall-time limit is now in hours, and the first time step is a separate entry. `bou.in` files
+    work unchanged (§7), and give the same output as before this change.
+    Every run writes `input_used.nml`. Invalid input stops the run with a non-zero exit status.
 
 Validation of the current version:
 

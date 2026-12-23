@@ -58,17 +58,8 @@
       use stat3_param
       implicit none
       integer :: i,k,j
-      character(len=4) :: dummy
 
-!EP   Read from stst3.in
-      
-      if (nslabr.gt.9) nslabr=9
-      open(unit=19,file='rcuts.in',status='old')
-        read(19,301) dummy
-        read(19,*) (rslab(i),i=1,nslabr)
-301     format(a4)                
-      close(19)
-
+!RO   The radii rslab(1:nslabr) are read by ReadInputFile
 
 !EP   Compute which kslab corresponds to which rslab
        kslab=1
@@ -89,7 +80,7 @@
       if(ismaster) then
        do j=1,nslabr
         if(.not.(rslab(j).gt.rm(1).and.rslab(j).lt.rm(nrm))) &
-         write(6,*) "rcuts.in: radius ",rslab(j)," outside (rm(1),rm(nrm)),", &
+         write(6,*) "radial cuts: radius ",rslab(j)," outside (rm(1),rm(nrm)),", &
                     " cut ",j," uses k=",kslab(j)
        enddo
        open(unit=23,file="rcuts/rcutslocs.out",status="unknown")

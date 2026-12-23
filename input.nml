@@ -1,0 +1,57 @@
+! Run parameters (Fortran namelist). Entries can come in any order
+! inside a group, "!" starts a comment, and anything left out keeps
+! its default (see docs/MANUAL.md). This is a small lab-frame test:
+! inner cylinder rotating, eta = 0.909, Re_i = 100.
+
+&grid
+  nth = 16, nr = 64, nz = 32   ! cells in theta, r and z
+  rint = 1.0, rext = 1.10      ! radii (lengths are in units of rint)
+  height = 0.2333              ! axial period
+  lamb = 20                    ! rotational symmetry: theta spans 2 pi/lamb
+  istr_r = 6, str_r = 20.0     ! r grid: 0 uniform, 4 tanh, 6 clipped Chebyshev
+/
+
+&timestep
+  dt = 1.0e-6          ! first (or fixed) time step
+  idtv = 1             ! 1: variable dt from cflmax, between dtmin and dtmax; 0: fixed dt
+  cflmax = 1.2
+  dtmin = 1.0e-6
+  dtmax = 1.0e-3
+  cfllim = 1.0         ! fixed dt only: stop if the CFL exceeds this
+  tmax = 0.5           ! final time (counted from the restart time)
+  ntst = 250           ! maximum number of steps
+  walltimemax = 0.15   ! hours; restart files are written before stopping
+  tout = 0.02          ! interval for diagnostics and statistics
+  resid = 1.0e-2       ! stop if the divergence exceeds this
+  vmax = 1.0e3         ! stop if a velocity exceeds this
+  nsst = 3             ! 3: RK3, 1: Adams-Bashforth
+/
+
+&physics
+  inv_nu = 1.0e3       ! 1/nu
+  rotp = 0.0           ! 2 Omega of the frame (0: lab frame)
+  irotframe = 0        ! 1: rotating frame given by re_s and r_omega, for example
+! irotframe = 1, re_s = 209523.8095, r_omega = -0.1
+/
+
+&walls
+  v_inner = 1.0, v_outer = 0.0         ! wall velocities
+  ampl_pert = 0.0, freq_pert = 1.0     ! modulation of the inner wall
+  minstrt = 0, minstrz = 0, multmin = 0 ! free-slip stripes on the inner wall
+/
+
+&run
+  nread = 0            ! 0: new run, 1: restart from continua_*.h5
+  ireset = 0           ! 1: set the time to 0 and start the logs again
+/
+
+&output
+  tsta = 0.0           ! start of statistics and of 2D and 3D output
+  staread = 0          ! 1: continue the statistics in stats/
+  r_cuts = 1.00065, 1.025, 1.05  ! radii of the constant-r cuts (up to 9)
+  out_thcut = 1        ! constant-theta cut
+  out_stwave = 0       ! theta-averaged fields
+  tframe2d = 0.05      ! interval for the 2D output
+  out_3dfield = 0      ! 3D snapshots every tframe3d
+  tframe3d = 0.1
+/

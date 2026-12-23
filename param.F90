@@ -34,9 +34,10 @@
         integer   :: nslabr, dpthcut, dpstave, dpfullf
         real(dp) :: virotext,virotint,lamb
         real(dp) :: ren, romeg, dtmin,limitVel
+        real(dp) :: dtfirst   ! time step of the first two steps
         real(dp) :: tframe2d,tframe3d,walltimemax
         real(dp) :: omegapert, sizepert
-!       Rotating-frame (Re_s, R_Omega) formulation, optional bou.in block
+!       Rotating-frame (Re_s, R_Omega) formulation
         integer   :: irotframe = 0
         real(dp) :: res_in, romega_in
 !=================================================
@@ -140,6 +141,35 @@
         integer :: kslab(1:9)
         real(dp) :: rslab(1:9)
       end module stat3_param
+
+!===========================================================
+! Input parameters under the names the user sees, and the namelist
+! groups of input.nml. Those that are used under the same name in the
+! code are the variables of module param; ReadInputFile copies the rest.
+!***********************************************************
+      module input_nml
+        use precision_mod, only: dp
+        use param, only: rint,rext,lamb,dtmin,dtmax,idtv,cfllim,ntst, &
+          tmax,tout,resid,nsst,irotframe,minstrt,minstrz,multmin, &
+          nread,ireset,tsta,tframe2d,tframe3d
+        implicit none
+        integer  :: nth,nr,nz                  ! cells
+        integer  :: istr_r,staread,out_thcut,out_stwave,out_3dfield
+        real(dp) :: height,str_r,dt,cflmax,walltimemax,vmax
+        real(dp) :: inv_nu,rotp,re_s,r_omega
+        real(dp) :: v_inner,v_outer,ampl_pert,freq_pert
+        real(dp) :: r_cuts(9)
+
+        namelist /grid/ nth,nr,nz,rint,rext,height,lamb,istr_r,str_r
+        namelist /timestep/ dt,ntst,tmax,walltimemax,tout,idtv,dtmin, &
+          dtmax,cflmax,cfllim,resid,vmax,nsst
+        namelist /physics/ inv_nu,rotp,irotframe,re_s,r_omega
+        namelist /walls/ v_inner,v_outer,ampl_pert,freq_pert, &
+          minstrt,minstrz,multmin
+        namelist /run/ nread,ireset
+        namelist /output/ tsta,staread,r_cuts,out_thcut,out_stwave, &
+          tframe2d,out_3dfield,tframe3d
+      end module input_nml
 
 !=====================================================       
       module mpih

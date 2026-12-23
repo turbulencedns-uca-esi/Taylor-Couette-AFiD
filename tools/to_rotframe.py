@@ -127,9 +127,9 @@ def main():
     print(f"source: V_i={vi} V_o={vo} ROTP={rotp} 1/nu={ren:g}  -> Re_i={re_i:.6g} Re_o={re_o:.6g}"
           f"  (eta={eta:.4f})")
     print(f"extra frame rotation dOm={dOm:.6g}, U={U:.6g}, mirror theta: {s < 0}")
-    print(f"target bou.in block:   IROTFRAME  RE_S  R_OMEGA\n"
-          f"                         1  {res:.10g}  {R_om:.10g}\n"
-          f"       or in input.nml: IROTFRAME = 1, RE_S = {res:.10g}, R_OMEGA = {R_om:.10g}")
+    print(f"for input.nml, &physics: irotframe = 1, re_s = {res:.10g}, r_omega = {R_om:.10g}\n"
+          f"for an old bou.in:  IROTFRAME  RE_S  R_OMEGA\n"
+          f"                    1  {res:.10g}  {R_om:.10g}")
     print(f"  (gives 1/NU = {res / d:.10g}, ROTP = {R_om / d:.10g}); time {time:.6g} -> {time * aU:.6g}")
     print(f"grid: nth={nthm + 1} nz={nzm + 1} nr={nr} istr={istr} str={strv} alx3={alx3:.6g} "
           f"lamb={lamb:.6g}")
