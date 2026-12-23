@@ -549,6 +549,7 @@ python3 tools/to_rotframe.py --src run_lab --dst x --dry-run
 | `--old-names` | Source files are `continua_q1/q2/q3.h5` (2016 naming). |
 | `--vi`, `--vo`, `--rotp`, `--ren` | Source `v_inner`, `v_outer`, `rotp` and `inv_nu`. Defaults are read from the master file. |
 | `--istr`, `--str` | Source grid stretching, when the master file lacks them. |
+| `--alx3` | New axial period: stretches z and u_z by the ratio of the heights, which keeps the field divergence-free. It changes the wavelength of the rolls, so use it only to make a starting field. |
 | `--dry-run` | Print the transformation and the `&physics` entries without writing anything. |
 
 **Transformation.** Let V_i, V_o be the source wall velocities. First compute the extra
