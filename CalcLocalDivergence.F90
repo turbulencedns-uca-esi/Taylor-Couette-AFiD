@@ -14,7 +14,7 @@
       use decomp_2d, only: xstart,xend
       implicit none
       integer :: jc,jp,kc,kp,ic,ip
-      real    :: usdt,dqcap   
+      real(dp) :: usdt,dqcap   
 
       usdt = 1.d0/(al*dt)
 

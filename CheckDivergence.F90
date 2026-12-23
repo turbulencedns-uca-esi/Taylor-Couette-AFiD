@@ -14,9 +14,9 @@
       use mpih
       use decomp_2d, only: xstart,xend,DECOMP_2D_COMM_CART_X
       implicit none
-      real,intent(out) :: qmax
+      real(dp),intent(out) :: qmax
       integer :: jc,kc,kp,jp,ic,ip
-      real    :: dqcap
+      real(dp) :: dqcap
         
       qmax=0.d0                                                     
 !$OMP  PARALLEL DO &

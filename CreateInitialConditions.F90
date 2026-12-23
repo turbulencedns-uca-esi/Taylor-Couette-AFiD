@@ -15,8 +15,8 @@
       use mpih
       implicit none
       integer :: j,k,i
-      real :: eps,xxx,yyy
-      real :: eta, Alam, Blam,lamsol
+      real(dp) :: eps,xxx,yyy
+      real(dp) :: eta, Alam, Blam,lamsol
 
       eta = rint / rext
       Alam=(virotext-eta*eta*virotint)/(1-eta*eta)

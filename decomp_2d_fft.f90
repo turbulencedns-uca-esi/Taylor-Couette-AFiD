@@ -11,6 +11,11 @@
 
 ! This is the FFTW (version 3.x) implementation of the FFT library
 
+! Taylor-Couette-AFiD: always build in double precision
+#ifndef DOUBLE_PREC
+#define DOUBLE_PREC
+#endif
+
 module decomp_2d_fft
   
   use decomp_2d  ! 2D decomposition module

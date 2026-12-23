@@ -19,11 +19,11 @@
       implicit none
       integer :: i,j,k
       integer :: im,ip,jm,jp,kmm,kpp,kp
-      real :: e11,e12,e13,e22,e23,e33,domdr,duzdr
-      real :: urip,urim,urjp,urjm,uzip,uzim
-      real :: nute,volt, lamdissip
-      real :: dissipte,my_dissipte
-      real, dimension(xstart(2):xend(2),xstart(3):xend(3)) :: &
+      real(dp) :: e11,e12,e13,e22,e23,e33,domdr,duzdr
+      real(dp) :: urip,urim,urjp,urjm,uzip,uzim
+      real(dp) :: nute,volt, lamdissip
+      real(dp) :: dissipte,my_dissipte
+      real(dp), dimension(xstart(2):xend(2),xstart(3):xend(3)) :: &
                domi,domo,duzi,duzo
 
       
@@ -104,12 +104,12 @@
           e23=duzdr &
              + (urjp-urjm)*0.5d0*dxz
 
-          dissipte = 2.0*(e11**2+e22**2+e33**2)+  &
+          dissipte = 2.0d0*(e11**2+e22**2+e33**2)+  &
                      e12**2+e13**2+e23**2
 
           my_dissipte = my_dissipte+dissipte*pvol(k)*pi
 
-          disste(k,j) =  disste(k,j) + dissipte / ren / real(nthm) 
+          disste(k,j) =  disste(k,j) + dissipte / ren / real(nthm,dp) 
 
        end do
        end do
@@ -119,11 +119,11 @@
       call MpiSumRealScalar(my_dissipte)
 
       volt = pi*(rext**2-rint**2)
-      lamdissip =  4.0*rext**2*rint**2/((rext+rint)**2)* & 
+      lamdissip =  4.0d0*rext**2*rint**2/((rext+rint)**2)* & 
                (((virotint/rint-virotext/rext)/ & 
                  (rext-rint))**2)
 
-      nute = my_dissipte / (float(nthm)*float(nzm)*volt*lamdissip)
+      nute = my_dissipte / (real(nthm,dp)*real(nzm,dp)*volt*lamdissip)
 
       if(ismaster) write(92,*) time,nute
 

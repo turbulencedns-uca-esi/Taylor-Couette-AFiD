@@ -1,83 +1,96 @@
 !===========================================================
+! Working precision. Everything is double precision, whatever the
+! default kind of the compiler: declare real(dp), complex(dp), write
+! constants as 1.d0 and convert integers with real(i,dp).
+!***********************************************************
+      module precision_mod
+        use, intrinsic :: iso_fortran_env, only: real64
+        implicit none
+        integer, parameter :: dp = real64
+      end module precision_mod
+
+!===========================================================
 ! Declaration of global variables
 !***********************************************************      
       module param
+        use precision_mod, only: dp
         implicit none
 !==========================================================			
-!       read from input file bou.in
+!       read from the input file (input.nml or bou.in)
+        character(len=16) :: inputfile
 !==========================================================
         integer   :: nth, nz, nr
         integer   :: nsst, nread, ntst, ireset
-        real      :: tout,tmax
-        real      :: alx3,str
+        real(dp) :: tout,tmax
+        real(dp) :: alx3,str
         integer   :: istr
-        real      :: rint,rext
-        real      :: dt,resid,limitCFL
+        real(dp) :: rint,rext
+        real(dp) :: dt,resid,limitCFL
         integer   :: starea
-        real      :: tsta, dtmax,cfllim 
+        real(dp) :: tsta, dtmax,cfllim 
         integer   :: nson,idtv
         integer   :: nsect
         integer   :: minstrt, minstrz, multmin
         integer   :: nslabr, dpthcut, dpstave, dpfullf
-        real      :: virotext,virotint,lamb
-        real      :: ren, romeg, dtmin,limitVel
-        real      :: tframe2d,tframe3d,walltimemax
-        real      :: omegapert, sizepert
+        real(dp) :: virotext,virotint,lamb
+        real(dp) :: ren, romeg, dtmin,limitVel
+        real(dp) :: tframe2d,tframe3d,walltimemax
+        real(dp) :: omegapert, sizepert
 !       Rotating-frame (Re_s, R_Omega) formulation, optional bou.in block
         integer   :: irotframe = 0
-        real      :: res_in, romega_in
+        real(dp) :: res_in, romega_in
 !=================================================
 !       end of input file
 !=================================================
-        real :: time
+        real(dp) :: time
 !******* Grid parameters**************************
-        real :: dxz,dxr,dxt
-        real :: dxzq,dxrq,dxtq
+        real(dp) :: dxz,dxr,dxt
+        real(dp) :: dxzq,dxrq,dxtq
 !        
-        real, allocatable, dimension(:) :: tc,tm
-        real, allocatable, dimension(:) :: zc,zm
-        real, allocatable, dimension(:) :: rc,rm,g2rc,g2rm
-        real, allocatable, dimension(:) :: g2rmm,g2rcc
-        real, allocatable, dimension(:) :: pvol
+        real(dp), allocatable, dimension(:) :: tc,tm
+        real(dp), allocatable, dimension(:) :: zc,zm
+        real(dp), allocatable, dimension(:) :: rc,rm,g2rc,g2rm
+        real(dp), allocatable, dimension(:) :: g2rmm,g2rcc
+        real(dp), allocatable, dimension(:) :: pvol
 !====================================================
 !******* QUANTITIES FOR DERIVATIVES******************
-        real, allocatable, dimension(:) :: usrm, usrc
-        real, allocatable, dimension(:) :: udx1vis1, udx1vis2
-        real, allocatable, dimension(:) :: udx1qm, udx1qc
-        real, allocatable, dimension(:) :: udx2c, udx2m
-        real, allocatable, dimension(:) :: udx2cc, udx2mm
-        real, allocatable, dimension(:) :: rudx2c, udx2rm
+        real(dp), allocatable, dimension(:) :: usrm, usrc
+        real(dp), allocatable, dimension(:) :: udx1vis1, udx1vis2
+        real(dp), allocatable, dimension(:) :: udx1qm, udx1qc
+        real(dp), allocatable, dimension(:) :: udx2c, udx2m
+        real(dp), allocatable, dimension(:) :: udx2cc, udx2mm
+        real(dp), allocatable, dimension(:) :: rudx2c, udx2rm
 !==========================================================
 !******* Grid indices**************************************
         integer, allocatable, dimension(:) :: kmc,kpc,kmv,kpv,kup,kum
 !===========================================================
 !******* Metric coefficients *******************************
-        real, allocatable, dimension(:) :: ap1j,am1j,ac1j
-        real, allocatable, dimension(:) :: ap2j,am2j,ac2j
-        real, allocatable, dimension(:) :: ap2je,am2je,ac2je
-        real, allocatable, dimension(:) :: ap3j,am3j,ac3j
-        real, allocatable, dimension(:) :: apph,amph,acph
-        real, dimension(2) :: ap1j_fs,ac1j_fs,am1j_fs
-        real, dimension(2) :: ap3j_fs,ac3j_fs,am3j_fs
+        real(dp), allocatable, dimension(:) :: ap1j,am1j,ac1j
+        real(dp), allocatable, dimension(:) :: ap2j,am2j,ac2j
+        real(dp), allocatable, dimension(:) :: ap2je,am2je,ac2je
+        real(dp), allocatable, dimension(:) :: ap3j,am3j,ac3j
+        real(dp), allocatable, dimension(:) :: apph,amph,acph
+        real(dp), dimension(2) :: ap1j_fs,ac1j_fs,am1j_fs
+        real(dp), dimension(2) :: ap3j_fs,ac3j_fs,am3j_fs
         integer, allocatable, dimension(:,:)  :: icylsl, ocylsl
-        real  :: vinner_t,dvinner_t
+        real(dp) :: vinner_t,dvinner_t
 !============================================================
 !******* Variables for FFTW and Poisson solver****************
-        real, allocatable, dimension(:) :: ak1,ap
-        real, allocatable, dimension(:) :: ak3,ao
+        real(dp), allocatable, dimension(:) :: ak1,ap
+        real(dp), allocatable, dimension(:) :: ak3,ao
         
 !===========================================================
 !******* Other variables ***********************************
         integer  :: nthm, nzm, nrm
-        real :: pi
-        real :: al,ga,ro,aldto
-        real :: beta
-        real :: qqmax,qqtot
-        real :: re
+        real(dp) :: pi
+        real(dp) :: al,ga,ro,aldto
+        real(dp) :: beta
+        real(dp) :: qqmax,qqtot
+        real(dp) :: re
         integer :: ntime,infig
         integer, parameter:: ndv=3
-        real, dimension(1:ndv) :: vmax
-        real, dimension(1:3) :: gam,rom,alm
+        real(dp), dimension(1:ndv) :: vmax
+        real(dp), dimension(1:3) :: gam,rom,alm
         logical :: ismaster = .false.
         logical :: dumpslabr=.false.
         logical :: dumpslabt=.false.
@@ -97,33 +110,35 @@
       module local_arrays
       use param
         implicit none
-        real, allocatable, dimension(:,:,:) :: qt,qr,qz
-        real, allocatable, dimension(:,:,:) :: pr,rhs
-        real, allocatable, dimension(:,:,:) :: ru1,ru2,ru3
-        real, allocatable, dimension(:,:,:) :: dph,qcap,dq
-        real, allocatable, dimension(:,:,:) :: vortt,vortr,vortz
+        real(dp), allocatable, dimension(:,:,:) :: qt,qr,qz
+        real(dp), allocatable, dimension(:,:,:) :: pr,rhs
+        real(dp), allocatable, dimension(:,:,:) :: ru1,ru2,ru3
+        real(dp), allocatable, dimension(:,:,:) :: dph,qcap,dq
+        real(dp), allocatable, dimension(:,:,:) :: vortt,vortr,vortz
       end module local_arrays
 
 !===============================================================
 
       module stat_arrays
+      use precision_mod, only: dp
        implicit none
-       real, allocatable, dimension(:,:) :: vt_me,vt_rms 
-       real, allocatable, dimension(:,:) :: vr_me,vr_rms 
-       real, allocatable, dimension(:,:) :: vz_me,vz_rms 
-       real, allocatable, dimension(:,:) :: wt_me,wt_rms 
-       real, allocatable, dimension(:,:) :: wr_me,wr_rms 
-       real, allocatable, dimension(:,:) :: wz_me,wz_rms 
-       real, allocatable, dimension(:,:) :: pr_me,pr_rms
-       real, allocatable, dimension(:,:) :: vtvr_me,vtvz_me,vrvz_me
-       real, allocatable, dimension(:,:) :: disste
+       real(dp), allocatable, dimension(:,:) :: vt_me,vt_rms 
+       real(dp), allocatable, dimension(:,:) :: vr_me,vr_rms 
+       real(dp), allocatable, dimension(:,:) :: vz_me,vz_rms 
+       real(dp), allocatable, dimension(:,:) :: wt_me,wt_rms 
+       real(dp), allocatable, dimension(:,:) :: wr_me,wr_rms 
+       real(dp), allocatable, dimension(:,:) :: wz_me,wz_rms 
+       real(dp), allocatable, dimension(:,:) :: pr_me,pr_rms
+       real(dp), allocatable, dimension(:,:) :: vtvr_me,vtvz_me,vrvz_me
+       real(dp), allocatable, dimension(:,:) :: disste
        integer :: nstatsamples
       end module stat_arrays
 !=====================================================       
       module stat3_param
+      use precision_mod, only: dp
         implicit none
         integer :: kslab(1:9)
-        real    :: rslab(1:9)
+        real(dp) :: rslab(1:9)
       end module stat3_param
 
 !=====================================================       

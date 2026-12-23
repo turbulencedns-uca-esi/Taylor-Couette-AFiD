@@ -15,9 +15,9 @@
       implicit none
       integer :: jc,kc
       character(len=*),intent(in) :: filename, dsetname
-      real :: var(1:nrm,xstart(2):xend(2))
-      real :: var_old(1:nrm,1:nzm)
-      real :: var_new(1:nrm,1:nzm)
+      real(dp) :: var(1:nrm,xstart(2):xend(2))
+      real(dp) :: var_old(1:nrm,1:nzm)
+      real(dp) :: var_new(1:nrm,1:nzm)
 
       var_new=0.0d0
       var_new(1:nrm,xstart(2):xend(2))=var

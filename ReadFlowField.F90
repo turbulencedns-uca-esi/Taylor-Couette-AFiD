@@ -18,7 +18,7 @@
       character*70 :: filnam,dsetname
       integer :: nro,nzo,ntho
       integer :: istro
-      real :: stro
+      real(dp) :: stro
       logical :: fexist
 
       
@@ -78,7 +78,7 @@
 
       endif
 
-      if (resetlogstime) time=0.
+      if (resetlogstime) time=0.d0
 
 !EP   Increase the maximum simulation time by the end time in the
 !continuation files

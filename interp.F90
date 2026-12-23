@@ -26,24 +26,24 @@
       use decomp_2d, only: xstart,xend
       implicit none
       integer, intent(in) :: intvar,ntho,nzo,nro,istro
-      real, intent(in) :: stro
+      real(dp), intent(in) :: stro
 
       integer :: nthom,nzom,nv,i,j,k,l,m,kk,llo,lhi,mlo,mhi
-      real :: offt,offz,dto,dzo,dtn,dzn,thmax,s,wt,wz,wr
-      real :: rcold(nro),rmold(nro),rold(nro)
-      real :: rcnew(nr),rmnew(nr),rnew(nr)
+      real(dp) :: offt,offz,dto,dzo,dtn,dzn,thmax,s,wt,wz,wr
+      real(dp) :: rcold(nro),rmold(nro),rold(nro)
+      real(dp) :: rcnew(nr),rmnew(nr),rnew(nr)
       integer :: lt(xstart(3):xend(3)), lz(xstart(2):xend(2)), kr(nr)
-      real :: at(xstart(3):xend(3)), az(xstart(2):xend(2)), ar(nr)
-      real, allocatable :: arrold(:,:,:), arrnew(:,:,:)
+      real(dp) :: at(xstart(3):xend(3)), az(xstart(2):xend(2)), ar(nr)
+      real(dp), allocatable :: arrold(:,:,:), arrnew(:,:,:)
       character*70 :: filnam
 
       nthom = ntho-1
       nzom  = nzo-1
       thmax = 2.d0*pi/lamb
-      dto = thmax/real(nthom)
-      dtn = thmax/real(nthm)
-      dzo = alx3/real(nzom)
-      dzn = alx3/real(nzm)
+      dto = thmax/real(nthom,dp)
+      dtn = thmax/real(nthm,dp)
+      dzo = alx3/real(nzom,dp)
+      dzn = alx3/real(nzm,dp)
 
       select case (intvar)
         case (1)
@@ -86,14 +86,14 @@
 !     Periodic uniform directions: position x = (i-1+off)*dnew
 !     -> continuous old index s = x/dold - off (0-based), unwrapped
       do i=xstart(3),xend(3)
-        s = (real(i-1)+offt)*dtn/dto - offt
+        s = (real(i-1,dp)+offt)*dtn/dto - offt
         lt(i) = floor(s) + 1
-        at(i) = s - real(floor(s))
+        at(i) = s - real(floor(s),dp)
       end do
       do j=xstart(2),xend(2)
-        s = (real(j-1)+offz)*dzn/dzo - offz
+        s = (real(j-1,dp)+offz)*dzn/dzo - offz
         lz(j) = floor(s) + 1
-        az(j) = s - real(floor(s))
+        az(j) = s - real(floor(s),dp)
       end do
       llo = minval(lt)
       lhi = maxval(lt)+1
@@ -146,18 +146,19 @@
 !     Independent (non-collective) reads: ranks may need different numbers.
 
       subroutine ReadOldBlock(filnam,nro,nzom,nthom,llo,lhi,mlo,mhi,arr)
+      use precision_mod, only: dp
       use hdf5
       use mpih
       implicit none
       character*70, intent(in) :: filnam
       integer, intent(in) :: nro,nzom,nthom,llo,lhi,mlo,mhi
-      real, intent(out) :: arr(1:nro,mlo:mhi,llo:lhi)
+      real(dp), intent(out) :: arr(1:nro,mlo:mhi,llo:lhi)
 
       integer(HID_T) :: file_id,dset,fspace,mspace,plist
       integer(HSIZE_T) :: cnt(3)
       integer(HSIZE_T) :: off(3)
       integer :: hdf_error,l,m,g,gz,n
-      real, allocatable :: buf(:,:,:)
+      real(dp), allocatable :: buf(:,:,:)
 
       call h5pcreate_f(H5P_FILE_ACCESS_F,plist,hdf_error)
       call h5pset_fapl_mpio_f(plist,MPI_COMM_WORLD,MPI_INFO_NULL, &
@@ -202,46 +203,47 @@
 !     rm(n) is a ghost point outside the outer wall.
 
       subroutine gridnew(n,rint,rext,istr,str,rc,rm)
+      use precision_mod, only: dp
       use mpih
       implicit none
       integer,intent(in) :: n,istr
-      double precision,intent(in) :: rint,rext,str
-      double precision,dimension(1:n),intent(out) :: rc,rm
-      double precision,allocatable :: etaz(:),etazm(:)
-      double precision :: x3,delet,pi,tstr,z2dp
+      real(dp),intent(in) :: rint,rext,str
+      real(dp),dimension(1:n),intent(out) :: rc,rm
+      real(dp),allocatable :: etaz(:),etazm(:)
+      real(dp) :: x3,delet,pi,tstr,z2dp
       integer :: i,nrmo,nclip
 
       pi=2.0d0*asin(1.0d0)
 
       if (istr.eq.0) then
         do i=1,n
-          x3=real(i-1)/real(n-1)
+          x3=real(i-1,dp)/real(n-1,dp)
           rc(i)=(rext-rint)*x3+rint
         enddo
       else if (istr.eq.4) then
         tstr=tanh(str)
         rc(1)=rint
         do i=2,n
-          z2dp=float(2*i-n-1)/float(n-1)
-          rc(i)=(1+tanh(str*z2dp)/tstr)*0.5*(rext-rint)+rint
+          z2dp=real(2*i-n-1,dp)/real(n-1,dp)
+          rc(i)=(1+tanh(str*z2dp)/tstr)*0.5d0*(rext-rint)+rint
         end do
       else if (istr.eq.6) then
         nclip = int(str)
         nrmo = n+nclip+nclip
         allocate(etazm(nrmo),etaz(n))
         do i=1,nrmo
-          etazm(i)=+cos(pi*(float(i)-0.5)/float(nrmo))
+          etazm(i)=+cos(pi*(real(i,dp)-0.5d0)/real(nrmo,dp))
         end do
         do i=1,n
           etaz(i)=etazm(i+nclip)
         end do
         delet = etaz(1)-etaz(n)
         do i=1,n
-          etaz(i)=etaz(i)/(0.5*delet)
+          etaz(i)=etaz(i)/(0.5d0*delet)
         end do
         rc(1) = rint
         do i=2,n-1
-          rc(i) = (rext-rint)*(1.-etaz(i))*0.5+rint
+          rc(i) = (rext-rint)*(1.d0-etaz(i))*0.5d0+rint
         end do
         rc(n) = rext
         deallocate(etazm,etaz)

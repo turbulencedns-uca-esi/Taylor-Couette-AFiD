@@ -5,17 +5,17 @@
 # Compiler options
 #============================================================================
 # IFORT
-#FC = h5pfc -r8 -ip -ipo -O3 -fpp -xAVX 
+#FC = h5pfc -ip -ipo -O3 -fpp -xAVX 
 
 
 # GNU
-FC = h5pfc -O3 -cpp -fdefault-real-8 -fdefault-double-8 -fopenmp 
-#FC = h5pfc -O0 -cpp -fdefault-real-8 -fdefault-double-8 -fcheck=bounds
+FC = h5pfc -O3 -cpp -fopenmp 
+#FC = h5pfc -O0 -cpp -fcheck=bounds
 
 # CRAY
 
 # GENERAL
-FC += -DDOUBLE_PREC
+# (double precision is set in the source, no compiler flag is needed)
 #FC += -DDEBUG
 #FC += -fopenmp 
 

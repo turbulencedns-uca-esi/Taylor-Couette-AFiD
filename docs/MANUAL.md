@@ -5,7 +5,7 @@
 3. [Numerical method and grid](#3-numerical-method-and-grid)
 4. [Building](#4-building)
 5. [Running](#5-running)
-6. [Input file `bou.in`](#6-input-file-bouin)
+6. [Input file: `input.nml` or `bou.in`](#6-input-file-inputnml-or-bouin)
 7. [Input file `rcuts.in`](#7-input-file-rcutsin)
 8. [Restarts, interpolation and frame conversion](#8-restarts-interpolation-and-frame-conversion)
 9. [Output](#9-output)
@@ -33,7 +33,7 @@ The flow can be computed in two frames:
   opposite speeds, ±U/2. The input file gives the shear Reynolds number Re_s and the
   rotation number R_Ω.
 
-A run reads `bou.in`, either builds an initial condition or reads a restart, then
+A run reads `input.nml` (or `bou.in`), either builds an initial condition or reads a restart, then
 advances in time. During the run it writes log files, slices and statistics. On a normal
 stop it writes a restart file (`continua_*.h5`) and accumulated statistics
 (`stats/*.h5`).
@@ -72,7 +72,7 @@ Velocity components and storage:
 
 When `ROTP` = 0, the physical control parameters follow from the input:
 
-| Quantity | Definition | From `bou.in` |
+| Quantity | Definition | From the input file |
 |---|---|---|
 | Radius ratio η | r_i/r_o | `RINT/REXT` |
 | Aspect ratio Γ | L_z/d | `ALX3D/(REXT−RINT)` |
@@ -109,7 +109,7 @@ units of r_i and velocities in units of U:
 VIROTINT = +1/2,  VIROTEXT = −1/2,  1/NU = Re_s/d,  ROTP = R_Ω/d
 ```
 
-Any values of these four given earlier in `bou.in` are ignored. The time unit is r_i/U, so
+Any values of these four given in the input file are ignored. The time unit is r_i/U, so
 one shear time d/U equals d/r_i = (1−η)/η code time units.
 
 **From lab-frame (Re_i, Re_o) to (Re_s, R_Ω).** Use signed Reynolds numbers, with Re_o < 0
@@ -154,6 +154,8 @@ The `bou.in` block is:
  IROTFRAME   RE_S          R_OMEGA
    1         209523.8095   -0.1
 ```
+
+or, in `input.nml`: `IROTFRAME = 1, RE_S = 209523.8095, R_OMEGA = -0.1`.
 
 This sets `1/NU` = 2095238.095 and `ROTP` = −1.
 
@@ -236,10 +238,9 @@ Edit the top of the `Makefile`:
 
 ```make
 # GNU (default)
-FC = h5pfc -O3 -cpp -fdefault-real-8 -fdefault-double-8 -fopenmp
+FC = h5pfc -O3 -cpp -fopenmp
 # Intel
-#FC = h5pfc -r8 -ip -ipo -O3 -fpp -xAVX -qopenmp
-FC += -DDOUBLE_PREC
+#FC = h5pfc -ip -ipo -O3 -fpp -xAVX -qopenmp
 LINKS = -llapack -lblas -lfftw3          # or MKL, e.g. -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
 ```
 
@@ -248,11 +249,18 @@ modules.
 
 Notes:
 
-- **Real precision:** the code relies on default reals being 8 bytes. Keep
-  `-fdefault-real-8 -fdefault-double-8` (GNU) or `-r8` (Intel).
+- **Real precision:** the code is always double precision, and no compiler flag is needed.
+  The kind `dp` is defined in `precision_mod` (`param.F90`). In new code, declare
+  `real(dp)` and `complex(dp)`, write constants as `0.5d0`, and convert integers with
+  `real(i,dp)`. The old flags (`-fdefault-real-8 -fdefault-double-8`, `-DDOUBLE_PREC`)
+  are harmless with GNU.
 - **gfortran ≥ 10:** the MPI calls in 2DECOMP need `-fallow-argument-mismatch`.
 - **OpenMP:** remove `-fopenmp` / `-qopenmp` for a pure-MPI build. Both builds give
   bit-identical results.
+- **Round-off between identical runs:** FFTW times several algorithms at startup
+  (`FFTW_PATIENT`) and may pick a different one from run to run, which changes the results
+  at round-off level. For strictly reproducible runs, set `FFTW_PATIENT=64`
+  (i.e. `FFTW_ESTIMATE`) in `param.F90`.
 - **Debugging:** use `-O0 -fcheck=bounds` (GNU) or `-C` (Intel). The interpolation and
   OpenMP fixes were tested with bounds checking.
 - **Build order:** the module files `param.o`, `decomp_2d.o` and `decomp_2d_fft.o` are
@@ -260,8 +268,8 @@ Notes:
 
 ## 5. Running
 
-1. Create a run directory containing `boutnp`, `bou.in` and, if you use radial cuts,
-   `rcuts.in`. For a restart, also copy in `continua_*.h5`.
+1. Create a run directory containing `boutnp`, the input file (`input.nml` or `bou.in`)
+   and, if you use radial cuts, `rcuts.in`. For a restart, also copy in `continua_*.h5`.
 2. Create the output directories. The code does not create them, and an HDF5 write into a
    missing directory aborts the run:
 
@@ -296,9 +304,56 @@ the last restart.
 non-zero status. Older versions never called `MPI_FINALIZE`, so they reported a non-zero
 status for every stop.
 
-## 6. Input file `bou.in`
+## 6. Input file: `input.nml` or `bou.in`
 
-`bou.in` alternates header lines and value lines. The code reads each header line as text
+There are two input formats with the same parameters. If the run directory contains
+`input.nml`, the code reads it and ignores `bou.in`; otherwise it reads `bou.in`. The
+startup printout says which file was used.
+
+**Namelist, `input.nml`.** This is one Fortran namelist group, `&input … /`. Parameters
+are given by name, in any order, and `!` starts a comment:
+
+```fortran
+&input
+  NTM = 16, NZM = 32, NRM = 64
+  TOUT = 2e-2, TMAX = 0.5, WALLTIMEMAX = 500
+  ALX3D = 0.2333, REXT = 1.10, ISTR = 6, STR3 = 20.0, LAMB = 20
+  VIROTINT = 1.0, VIROTEXT = 0.0, INV_NU = 1.0e3
+  DTMAX = 1e-3
+/
+```
+
+- The names are those of the tables below, except that `1/NU` is called `INV_NU`.
+- **Always required:** `NTM`, `NZM`, `NRM`, `TOUT`, `TMAX`, `WALLTIMEMAX`, `ALX3D`,
+  `REXT`, `LAMB`, `DTMAX`.
+- **Required in some cases:** `STR3` unless `ISTR` = 0; `VIROTINT`, `VIROTEXT` and
+  `INV_NU` in the lab frame; `RE_S` and `R_OMEGA` if `IROTFRAME` = 1; `TFRAME2D` or
+  `TFRAME3D` if the corresponding output is on.
+- **Defaults for the rest:**
+
+  | Parameters | Default |
+  |---|---|
+  | `NSST`, `IDTV`, `NREAD`, `IRESET` | 3, 1, 0, 0 |
+  | `NTST` | 10⁹ (stop on `TMAX` or `WALLTIMEMAX`) |
+  | `RINT`, `ISTR` | 1, 6 |
+  | `AMPL_PERT`, `FREQ_PERT`, `ROTP` | 0, 1, 0 |
+  | `RESID`, `CFLMAX`, `CFLLIM` | 10⁻², 1, 1 |
+  | `DTMIN`, `VMAX` | 10⁻⁸, 10³ |
+  | `TSTA`, `STAREAD` | 0, 0 |
+  | `NOUT_RCUT`, `OUT_THCUT`, `OUT_STWAVE`, `OUT_3DFIELD` | 0 (off) |
+  | `MINSTRT`, `MINSTRZ`, `MULTMIN` | 0 (no slip) |
+  | `IROTFRAME` | 0 |
+
+- A missing required parameter or a misspelt name stops the run with a message.
+
+`input.nml.example` is the namelist version of the `bou.in` in the repository. To convert
+an existing file:
+
+```bash
+python3 tools/bou2nml.py bou.in input.nml
+```
+
+**Positional file, `bou.in`.** `bou.in` alternates header lines and value lines. The code reads each header line as text
 and ignores it; the header must be present but its content is free. Values are
 list-directed (separated by spaces, Fortran `read(*)`).
 
@@ -426,11 +481,11 @@ The pattern moves with the inner wall at angular velocity `VIROTINT/RINT`. The t
 `torquenu.out` sums only the no-slip area but is divided by the full wall area. The outer
 cylinder is always no-slip.
 
-### 6.9 Rotating-frame block (optional)
+### 6.9 Rotating frame (optional)
 
-The block is a header line followed by `IROTFRAME RE_S R_OMEGA`:
+In `bou.in` this is an optional last block, a header line followed by `IROTFRAME RE_S R_OMEGA`:
 
-- If the block is missing, or `IROTFRAME` = 0, the run is a lab-frame run and older
+- If it is missing, or `IROTFRAME` = 0, the run is a lab-frame run and older
   `bou.in` files work unchanged.
 - If `IROTFRAME` = 1, the code uses the rotating-frame formulation of §2.3.
 - Any other value stops the run.
@@ -639,6 +694,8 @@ To write snapshots, set in `bou.in`:
    1          0.5
 ```
 
+(`OUT_3DFIELD = 1, TFRAME3D = 0.5` in `input.nml`)
+
 and keep `TSTA` below the times you want, since snapshots are only written while
 statistics are on. `TFRAME3D` must be a multiple of `TOUT`. The directory `fullff/` must
 exist.
@@ -794,6 +851,13 @@ Common problems:
       separately as `ROTP`.
     - **MPI reductions:** `MpiSumRealScalar`, `MpiMaxRealScalar`, `MpiMinRealScalar` and
       `MpiSumReal1D` return the result on every rank, not only on rank 0.
+
+11. **Double precision without compiler flags.** All variables, constants and conversions are
+    explicitly double, and 2DECOMP is always built in double. With fixed FFTW plans the
+    output is bit-identical to that of the previous version built with the flags.
+12. **Namelist input.** `input.nml` is an alternative to `bou.in` (§6), and
+    `tools/bou2nml.py` converts `bou.in` to it. `bou.in` files work unchanged. An invalid
+    `ISTR` or `IROTFRAME` now stops the run with a non-zero exit status.
 
 Validation of the current version:
 

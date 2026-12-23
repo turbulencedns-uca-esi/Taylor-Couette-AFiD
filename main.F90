@@ -11,10 +11,10 @@
       implicit none
       integer :: n,ns,nthreads
       integer :: l, errorcode
-      real    :: instCFL,dmax
-      real    :: ti(2), tin(3)
-      real :: ts,te,minwtdt
-      real :: dgap,uwall
+      real(dp) :: instCFL,dmax
+      real(dp) :: ti(2), tin(3)
+      real(dp) :: ts,te,minwtdt
+      real(dp) :: dgap,uwall
 
       call ReadInputFile
 
@@ -31,6 +31,7 @@
       if (nrank.eq.master) ismaster = .true.
 
       if (ismaster) write(6,*) 'MPI tasks=', nproc
+      if (ismaster) write(6,*) 'Input file: ', trim(inputfile)
 
 #ifdef _OPENMP
       if (ismaster) then 
@@ -62,7 +63,7 @@
       uwall = virotint-virotext
       if(irotframe.eq.1) write(6,201)
   201 format(/,5x,'Rotating frame: cylinders at +-1/2, Re_s & R_Omega', &
-       ' from bou.in (VIROTINT/EXT, 1/NU, ROTP lines ignored)')
+       ' from input (VIROTINT/EXT, 1/NU, ROTP values ignored)')
       if(abs(uwall).gt.0.d0) then
        write(6,202) ren*abs(uwall)*dgap, romeg*dgap/uwall
       endif
@@ -106,7 +107,7 @@
       
       call InitPressureSolver
 
-      vmax=0.
+      vmax=0.d0
 
 
       if(readflow) then 

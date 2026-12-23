@@ -16,7 +16,7 @@
       use decomp_2d
       implicit none
       integer :: ns
-      real :: tsub
+      real(dp) :: tsub
       
       beta=dt/ren*0.5d0
 

@@ -11,6 +11,11 @@
 
 ! This is the main 2D pencil decomposition module
 
+! Taylor-Couette-AFiD: always build in double precision
+#ifndef DOUBLE_PREC
+#define DOUBLE_PREC
+#endif
+
 module decomp_2d
 
 

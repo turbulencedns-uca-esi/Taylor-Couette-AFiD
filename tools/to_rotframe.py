@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Convert a Taylor-Couette-AFiD restart (continua_*.h5) to the rotating-frame
-(Re_s, R_Omega) formulation used with IROTFRAME=1 in bou.in.
+(Re_s, R_Omega) formulation used with IROTFRAME=1 in the input file.
 
 Target frame: cylinders move with inner +1/2, outer -1/2 (velocity unit U = u_i - u_o),
 length unit r_i (unchanged), so
@@ -128,7 +128,8 @@ def main():
           f"  (eta={eta:.4f})")
     print(f"extra frame rotation dOm={dOm:.6g}, U={U:.6g}, mirror theta: {s < 0}")
     print(f"target bou.in block:   IROTFRAME  RE_S  R_OMEGA\n"
-          f"                         1  {res:.10g}  {R_om:.10g}")
+          f"                         1  {res:.10g}  {R_om:.10g}\n"
+          f"       or in input.nml: IROTFRAME = 1, RE_S = {res:.10g}, R_OMEGA = {R_om:.10g}")
     print(f"  (gives 1/NU = {res / d:.10g}, ROTP = {R_om / d:.10g}); time {time:.6g} -> {time * aU:.6g}")
     print(f"grid: nth={nthm + 1} nz={nzm + 1} nr={nr} istr={istr} str={strv} alx3={alx3:.6g} "
           f"lamb={lamb:.6g}")

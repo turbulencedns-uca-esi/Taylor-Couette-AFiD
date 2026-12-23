@@ -5,9 +5,9 @@
       use decomp_2d, only: xstart,xend
       implicit none
       integer :: i,j,m
-      real :: vtcc(xstart(2):xend(2),xstart(3):xend(3))
-      real :: vzcc(xstart(2):xend(2),xstart(3):xend(3))
-      real :: vrcc(xstart(2):xend(2),xstart(3):xend(3))
+      real(dp) :: vtcc(xstart(2):xend(2),xstart(3):xend(3))
+      real(dp) :: vzcc(xstart(2):xend(2),xstart(3):xend(3))
+      real(dp) :: vrcc(xstart(2):xend(2),xstart(3):xend(3))
       character*70 :: filnam, dsetnam
       character*1 :: charm
       character*24 :: ipfi
@@ -27,7 +27,7 @@
            vzcc(j,i) = qz(kslab(m),j,i)
            vtcc(j,i) = qt(kslab(m),j,i)
            vrcc(j,i) = (qr(kslab(m),j,i)*usrc(kslab(m))+ &
-                        qr(kslab(m)+1,j,i)*usrc(kslab(m)+1))*0.5
+                        qr(kslab(m)+1,j,i)*usrc(kslab(m)+1))*0.5d0
           enddo
          enddo
 !$OMP  END PARALLEL DO
@@ -111,7 +111,7 @@
 
       IMPLICIT none
 
-      real, intent(in) :: var(xstart(2):xend(2),xstart(3):xend(3))
+      real(dp), intent(in) :: var(xstart(2):xend(2),xstart(3):xend(3))
 
       integer hdf_error
 
@@ -133,7 +133,7 @@
       integer :: comm, info
       integer :: ndims,ndims2
 
-      real :: tprfi
+      real(dp) :: tprfi
       integer :: itime
 
       character*70,intent(in) :: filnam
@@ -142,7 +142,7 @@
 
 !RO   File writing part
 
-      itime=nint(1000.*time+0.005)
+      itime=nint(1000.d0*time+0.005d0)
       write(ipfi,99) itime
    99 format(i8.8)
 

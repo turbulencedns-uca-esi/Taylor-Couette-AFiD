@@ -16,10 +16,10 @@
       subroutine InnerCylVelocity(tsub,dtsub)
       use param
       implicit none
-      real, intent(in) :: tsub, dtsub
+      real(dp), intent(in) :: tsub, dtsub
 
-      vinner_t = sizepert*sin(2.*pi*omegapert*tsub)
-      dvinner_t= sizepert*sin(2.*pi*omegapert*(tsub+dtsub)) - vinner_t
+      vinner_t = sizepert*sin(2.d0*pi*omegapert*tsub)
+      dvinner_t= sizepert*sin(2.d0*pi*omegapert*(tsub+dtsub)) - vinner_t
 
       return
       end
