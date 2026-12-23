@@ -18,8 +18,8 @@
       implicit none
       integer :: jc,kc,jm
       integer :: km,kp,ic
-      real    :: alre,udxz
-      real    :: amm,acc,app,dpx33,dqz3
+      real(dp) :: alre,udxz
+      real(dp) :: amm,acc,app,dpx33,dqz3
 
       alre=al/ren
       udxz = dxz*al
@@ -96,10 +96,10 @@
       km=kmv(kc)
       kp=kpv(kc)
       amm=am3j(kc)
-      app=(ap3j(kc)*float(ocylsl(jc,ic)) + &
-           ap3j_fs(2)*(1-float(ocylsl(jc,ic))))
-      acc=(ac3j(kc)*float(ocylsl(jc,ic)) + & 
-           ac3j_fs(2)*(1-float(ocylsl(jc,ic))))
+      app=(ap3j(kc)*real(ocylsl(jc,ic),dp) + &
+           ap3j_fs(2)*(1-real(ocylsl(jc,ic),dp)))
+      acc=(ac3j(kc)*real(ocylsl(jc,ic),dp) + & 
+           ac3j_fs(2)*(1-real(ocylsl(jc,ic),dp)))
 
 
 !   second radial derivatives of qz

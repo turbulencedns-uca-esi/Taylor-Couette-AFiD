@@ -15,9 +15,9 @@
       use decomp_2d
       use mpih
       implicit none
-      real,intent(inout)    :: cflm
+      real(dp),intent(inout)    :: cflm
       integer :: j,k,jp,kp,i,ip
-      real :: qcf
+      real(dp) :: qcf
       
       cflm=0.00000001d0
                                                                         
@@ -33,9 +33,9 @@
           jp=j+1
           do k=1,nrm
            kp=k+1
-                qcf=(abs((qt(k,j,ip)+qt(k,j,i))*0.5*dxt*usrm(k)) &
-                     +abs((qr(kp,j,i)+qr(k,j,i))*0.5*udx2rm(k)) &
-                     +abs((qz(k,jp,i)+qz(k,j,i))*0.5*dxz))
+                qcf=(abs((qt(k,j,ip)+qt(k,j,i))*0.5d0*dxt*usrm(k)) &
+                     +abs((qr(kp,j,i)+qr(k,j,i))*0.5d0*udx2rm(k)) &
+                     +abs((qz(k,jp,i)+qz(k,j,i))*0.5d0*dxz))
                 cflm = max(cflm,qcf)
 
       enddo

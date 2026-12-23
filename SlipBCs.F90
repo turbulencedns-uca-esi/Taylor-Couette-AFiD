@@ -4,7 +4,7 @@
 !    CONTAINS: subroutine SlipBCs                         !
 !                                                         ! 
 !    PURPOSE: Calculate slip/no-slip patterns on          !
-!     cylinders from inputs in bou.in                     !
+!     cylinders from the input file                       !
 !                                                         !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
@@ -17,8 +17,8 @@
       integer :: i, j, k, ntpoint
       integer :: limit1, limit2, points_moved,truej
       integer, allocatable, dimension(:) :: thdispl
-      real  :: th, d, m, m1, y1, x1
-      real :: anglemoved, perdist, wint
+      real(dp) :: th, d, m, m1, y1, x1
+      real(dp) :: anglemoved, perdist, wint
       
 !     Determines whether cylinder is free-slip or no-slip at a certain (jc,ic)
 !     0 = free-slip, 1 = no-slip
@@ -58,12 +58,12 @@
 
 !RO   (integer divisions nthm/ntott and nzm/ntotz removed: unused, and a
 !RO    division by zero when only one of MINSTRT, MINSTRZ is non-zero)
-      m1=0.; y1=0.; x1=0.
+      m1=0.d0; y1=0.d0; x1=0.d0
       if(ntotz.ne.0) then
-       m1= float(minstrt)/float(minstrz)*float(nzm)/float(nthm)
-       y1= float(nzm)/float(ntotz)
+       m1= real(minstrt,dp)/real(minstrz,dp)*real(nzm,dp)/real(nthm,dp)
+       y1= real(nzm,dp)/real(ntotz,dp)
       endif
-      if(ntott.ne.0) x1= float(nthm)/float(ntott)
+      if(ntott.ne.0) x1= real(nthm,dp)/real(ntott,dp)
 
       if ((acute.eq.1).and.(ntotz.ne.0)) then
               limit1= -ntott
@@ -76,13 +76,13 @@
       do i= limit1, limit2
        do j=1,nthm
         truej=thdispl(j)
-         if((ntotz.eq.0).and.(j-i*x1>0.00001).and. &
-             (j-i*x1-x1/2.<0.0001)) then
+         if((ntotz.eq.0).and.(j-i*x1>0.00001d0).and. &
+             (j-i*x1-x1/2.d0<0.0001d0)) then
            icylsl(:, truej)=1 
          else if (ntotz.ne.0) then
         do k= 1,nzm
-         if((k-acute*m1*j-i*y1>0.00001).and. &
-             (k-acute*m1*j-i*y1-y1/2.<0.00001)) then
+         if((k-acute*m1*j-i*y1>0.00001d0).and. &
+             (k-acute*m1*j-i*y1-y1/2.d0<0.00001d0)) then
           icylsl(k, truej)=1
          endif 
         enddo

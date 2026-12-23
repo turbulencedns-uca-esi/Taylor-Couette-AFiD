@@ -15,7 +15,7 @@
       use decomp_2d, only: xstart,xend
       implicit none
       integer :: jc,jm,kc,km,ic,im
-      real    :: locdph
+      real(dp) :: locdph
 
 
 !$OMP  PARALLEL DO &

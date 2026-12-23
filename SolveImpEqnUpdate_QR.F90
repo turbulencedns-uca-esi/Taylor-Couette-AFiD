@@ -14,13 +14,13 @@
       use local_arrays, only : qr,rhs
       use decomp_2d, only: xstart,xend
       implicit none
-      real, dimension(nr) :: amkl,apkl,ackl, fkl
-      real :: amkT(nr-1),apkT(nr-1)
-      real :: appk(nr-2)
-      real :: ackT(nr)
+      real(dp), dimension(nr) :: amkl,apkl,ackl, fkl
+      real(dp) :: amkT(nr-1),apkT(nr-1)
+      real(dp) :: appk(nr-2)
+      real(dp) :: ackT(nr)
       integer :: jc,kc,info,ic
       integer :: ipkv(nr)
-      real :: betadx,ackl_b
+      real(dp) :: betadx,ackl_b
 
       betadx=beta*al
 

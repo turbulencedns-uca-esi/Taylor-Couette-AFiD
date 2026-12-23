@@ -15,10 +15,10 @@
       use decomp_2d, only: xstart,xend,nrank
       implicit none
       integer :: k,j,itime,i
-      real :: vtcc(nrm,nzm)
-      real :: vrcc(nrm,nzm)
-      real :: vzcc(nrm,nzm)
-      real :: usnthm
+      real(dp) :: vtcc(nrm,nzm)
+      real(dp) :: vrcc(nrm,nzm)
+      real(dp) :: vzcc(nrm,nzm)
+      real(dp) :: usnthm
       character*70 :: filnamvt
       character*70 :: filnamvr
       character*70 :: filnamvz
@@ -29,7 +29,7 @@
       vtcc = 0.0d0
       vrcc = 0.0d0
       vzcc = 0.0d0
-      usnthm = 1.0 / float(nthm)
+      usnthm = 1.0d0 / real(nthm,dp)
 
        do i=xstart(3),xend(3)
         do j=xstart(2),xend(2)

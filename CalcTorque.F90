@@ -18,11 +18,11 @@
       IMPLICIT none
       integer i,j
  
-      real reninv, my_surface
-      real anusslow, grtlow
-      real anussup, grtup
-      real del, deln,jlam, jlami
-      real rlow, rup, omwi, omwo
+      real(dp) reninv, my_surface
+      real(dp) anusslow, grtlow
+      real(dp) anussup, grtup
+      real(dp) del, deln,jlam, jlami
+      real(dp) rlow, rup, omwi, omwo
  
 !RO   Torque from the wall shear, -nu r^3 d(u_t/r)/dr, using the one-sided
 !RO   difference between the wall and the first cell centre, evaluated with
@@ -32,21 +32,21 @@
 !RO   used rc(2)^3: on stretched grids that point is not where the formula
 !RO   assumed, which overestimated Nu by ~1% (ISTR=6) at any resolution.)
 
-      reninv = 1.0/ren
+      reninv = 1.0d0/ren
       anusslow = 0.d0
-      del  = -1.0/(rm(1)-rc(1))
+      del  = -1.0d0/(rm(1)-rc(1))
       rlow = 0.5d0*(rc(1)+rm(1))
       anussup = 0.d0
-      deln = -1.0/(rc(nr)-rm(nrm))
+      deln = -1.0d0/(rc(nr)-rm(nrm))
       rup  = 0.5d0*(rc(nr)+rm(nrm))
 
 !RO   wall angular velocities (inner one including the modulation)
-      omwi = (virotint+sizepert*sin(2.*pi*omegapert*time))*usrc(1)
+      omwi = (virotint+sizepert*sin(2.d0*pi*omegapert*time))*usrc(1)
       omwo = virotext*usrc(nr)
 
-      jlam=2.0*rint*rint*rext*rext*(virotint/rint & 
+      jlam=2.0d0*rint*rint*rext*rext*(virotint/rint & 
             -virotext/rext)/(rext*rext-rint*rint)*reninv
-      jlami=1.0/jlam
+      jlami=1.0d0/jlam
 
       do i=xstart(3),xend(3)
       do j = xstart(2),xend(2)
@@ -63,7 +63,7 @@
       call MpiSumRealScalar(anusslow)
       call MpiSumRealScalar(anussup)
 
-      my_surface = 1.0/(nthm*nzm)
+      my_surface = 1.0d0/(nthm*nzm)
       anusslow = anusslow * my_surface
       anussup = anussup * my_surface
 

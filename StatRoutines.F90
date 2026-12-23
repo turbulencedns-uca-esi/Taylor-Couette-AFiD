@@ -16,12 +16,12 @@
       use stat_arrays
       use mpih
       implicit none
-      real :: usnthm
+      real(dp) :: usnthm
       integer :: i,ip,j,k,kp
 
       nstatsamples = nstatsamples + 1
 
-      usnthm = 1.0/nthm
+      usnthm = 1.0d0/nthm
 
       call CalcVorticity
 
@@ -52,15 +52,15 @@
 
            vtvr_me(k,j) = vtvr_me(k,j) +  &
                (qt(k,j,i)+qt(k,j,i+1)) &
-              *(qr(k,j,i)*usrc(k)+qr(kp,j,i)*usrc(kp))*usnthm*0.25
+              *(qr(k,j,i)*usrc(k)+qr(kp,j,i)*usrc(kp))*usnthm*0.25d0
 
            vtvz_me(k,j) = vtvz_me(k,j) +  &
                (qt(k,j,i)+qt(k,j,i+1)) &
-              *(qz(k,j,i)+qz(k,j+1,i))*usnthm*0.25
+              *(qz(k,j,i)+qz(k,j+1,i))*usnthm*0.25d0
 
            vrvz_me(k,j) = vrvz_me(k,j) +  &
                (qz(k,j,i)+qz(k,j+1,i)) &
-              *(qr(k,j,i)*usrc(k)+qr(kp,j,i)*usrc(kp))*usnthm*0.25
+              *(qr(k,j,i)*usrc(k)+qr(kp,j,i)*usrc(kp))*usnthm*0.25d0
 
 
             end do
@@ -94,7 +94,7 @@
       integer :: ndims,nstatsamples_old
 
       character*30 filnamgrid,filnamdat,dsetnam
-      real :: domrf,udiff,romsim
+      real(dp) :: domrf,udiff,romsim
 
       filnamgrid = trim('./stats/stafield_master.h5')
 

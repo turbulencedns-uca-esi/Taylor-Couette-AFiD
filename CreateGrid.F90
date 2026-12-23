@@ -13,21 +13,21 @@
       use mpi
       implicit none
       integer  :: j,k,nrmo,nclip,i,kc,km,kp
-      real, dimension(1:nr) :: etaz
-      real, dimension(1:nr+500) :: etazm
-      real :: tstr, z2dp
-      real :: x3,etain,delet
-      real:: a22,a22m,a22p
-      real :: apjjc, amjjc
-      real :: urpp, urpc, ugmm, urmm
+      real(dp), dimension(1:nr) :: etaz
+      real(dp), dimension(1:nr+500) :: etazm
+      real(dp) :: tstr, z2dp
+      real(dp) :: x3,etain,delet
+      real(dp):: a22,a22m,a22p
+      real(dp) :: apjjc, amjjc
+      real(dp) :: urpp, urpc, ugmm, urmm
 
       pi=2.d0*asin(1.d0)
 
 !RO   Metric terms for all directions 
 
-      dxt=(float(nthm)*lamb)/(2.*pi)
-      dxz=float(nzm)/alx3
-      dxr=float(nrm)/1.0d0
+      dxt=(real(nthm,dp)*lamb)/(2.d0*pi)
+      dxz=real(nzm,dp)/alx3
+      dxr=real(nrm,dp)/1.0d0
 
       dxtq=dxt*dxt
       dxzq=dxz*dxz
@@ -55,10 +55,10 @@
 !     AZIMUTHAL COORDINATE DEFINITION (uniform) thetac: value at grid, thetam:midpoint
 !
       do i=1,nth
-        tc(i)= float(i-1)/dxt
+        tc(i)= real(i-1,dp)/dxt
       end do
       do i=1,nthm
-        tm(i)= (float(i-1)+0.5d0)/dxt
+        tm(i)= (real(i-1,dp)+0.5d0)/dxt
       end do
 
 !
@@ -66,10 +66,10 @@
 !
 
       do j=1,nz
-        zc(j)= float(j-1)/dxz
+        zc(j)= real(j-1,dp)/dxz
       end do
       do j=1,nzm
-        zm(j)= (float(j-1)+0.5d0)/dxz
+        zm(j)= (real(j-1,dp)+0.5d0)/dxz
       end do
 
 !
@@ -84,7 +84,7 @@
 
       if (istr.eq.0) then
         do k=1,nr
-          x3=real(k-1)/real(nrm)
+          x3=real(k-1,dp)/real(nrm,dp)
           rc(k)=(rext-rint)*x3+rint
         enddo
       endif
@@ -99,8 +99,8 @@
         if (istr.eq.4) then
          rc(1)=rint
          do k=2,nr
-          z2dp=float(2*k-nr-1)/float(nrm)
-          rc(k)=(1+tanh(str*z2dp)/tstr)*0.5*(rext-rint)+rint
+          z2dp=real(2*k-nr-1,dp)/real(nrm,dp)
+          rc(k)=(1+tanh(str*z2dp)/tstr)*0.5d0*(rext-rint)+rint
          end do
         end if
 
@@ -110,7 +110,7 @@
       nclip = int(str)
       nrmo = nr+nclip+nclip
       do k=1,nrmo
-        etazm(k)=+cos(pi*(float(k)-0.5)/float(nrmo))
+        etazm(k)=+cos(pi*(real(k,dp)-0.5d0)/real(nrmo,dp))
       end do
       do k=1,nr
         etaz(k)=etazm(k+nclip)
@@ -118,11 +118,11 @@
       delet = etaz(1)-etaz(nr)
       etain = etaz(1)
       do k=1,nr
-        etaz(k)=etaz(k)/(0.5*delet)
+        etaz(k)=etaz(k)/(0.5d0*delet)
       end do
       rc(1) = rint
       do k=2,nrm
-        rc(k) = (rext-rint)*(1.-etaz(k))*0.5+rint
+        rc(k) = (rext-rint)*(1.d0-etaz(k))*0.5d0+rint
       end do
       rc(nr) = rext
       endif
@@ -203,7 +203,7 @@
        a22m= +a22*rc(kc)/g2rc(kc)
        ap1j(kc)=a22p
        am1j(kc)=a22m
-       ac1j(kc)=-(a22p+a22m)-1./rm(kc)**2
+       ac1j(kc)=-(a22p+a22m)-1.d0/rm(kc)**2
       end do
 
 
@@ -215,15 +215,15 @@
       a22=dxrq/(g2rm(kc)*rm(kc))
       apjjc=a22*rc(kp)/g2rc(kp)
       amjjc=a22*rc(kc)/g2rc(kc)
-      ap1j(kc)=2.*apjjc
-      ac1j(kc)=-2.*apjjc-amjjc-1./rm(kc)**2
+      ap1j(kc)=2.d0*apjjc
+      ac1j(kc)=-2.d0*apjjc-amjjc-1.d0/rm(kc)**2
       am1j(kc)=amjjc
 
 !RO   Free-slip (zero shear stress r d(u_t/r)/dr = 0) at the outer wall,
 !RO   written in the (1/r^2) d/dr (r^3 d(u_t/r)/dr) form like the inner wall.
 !RO   (These used to be stored in index 1 and then overwritten below.)
-      urmm= 1./(g2rm(kc)*g2rc(kc))
-      ap1j_fs(2)=0.
+      urmm= 1.d0/(g2rm(kc)*g2rc(kc))
+      ap1j_fs(2)=0.d0
       ac1j_fs(2)= - rc(kc)**3/rm(kc)**3*dxrq*urmm
       am1j_fs(2)= rc(kc)**3/(rm(kc)**2*rm(kc-1))*dxrq*urmm
 
@@ -233,38 +233,38 @@
 !
       kc=1
       kp=kc+1
-      urpp= 1./(g2rm(kc)*g2rc(kp))
-      urpc= 1./(g2rm(kc)*g2rc(kc))
+      urpp= 1.d0/(g2rm(kc)*g2rc(kp))
+      urpc= 1.d0/(g2rm(kc)*g2rc(kc))
       a22=dxrq/g2rm(kc)/rm(kc)
       a22p= +a22*rc(kp)/g2rc(kp)
       a22m= +a22*rc(kc)/g2rc(kc)
       ap1j(kc)=a22p
-      am1j(kc)=2.*a22m
-      ac1j(kc)=-(a22p+2.*a22m)-1./rm(kc)**2
+      am1j(kc)=2.d0*a22m
+      ac1j(kc)=-(a22p+2.d0*a22m)-1.d0/rm(kc)**2
       ap1j_fs(1)= rc(kp)**3/(rm(kc)**2*rm(kp))*dxrq*urpp
       ac1j_fs(1)= - rc(kp)**3/rm(kc)**3*dxrq*urpp
-      am1j_fs(1)=0.
+      am1j_fs(1)=0.d0
 
 !
 !  ***********  coefficients for q2   
 !
 
-      am2j(1)=0.
-      ap2j(1)=0.
-      ac2j(1)=1.
+      am2j(1)=0.d0
+      ap2j(1)=0.d0
+      ac2j(1)=1.d0
       do kc=2,nrm
        km=kc-1
        kp=kc+1
        a22=rc(kc)*dxrq/g2rc(kc)
-       a22p=1./(rm(kc)*g2rm(kc))
-       a22m=1./(rm(km)*g2rm(km))
+       a22p=1.d0/(rm(kc)*g2rm(kc))
+       a22m=1.d0/(rm(km)*g2rm(km))
        ap2j(kc)=a22*a22p
        am2j(kc)=a22*a22m
        ac2j(kc)=-(a22*a22p+a22*a22m)
       end do
-      am2j(nr)=0.
-      ap2j(nr)=0.
-      ac2j(nr)=1.
+      am2j(nr)=0.d0
+      ap2j(nr)=0.d0
+      ac2j(nr)=1.d0
 
 !
 !  ***********  coefficients for q2  (explicit part)
@@ -280,7 +280,7 @@
        a22= (rm(kc)/g2rm(kc) + rm(km)/g2rm(km))/rc(kc)
        ap2je(kc)=a22p*ugmm
        am2je(kc)=a22m*ugmm
-       ac2je(kc)=-a22*ugmm  - 1./rc(kc)**2
+       ac2je(kc)=-a22*ugmm  - 1.d0/rc(kc)**2
       end do
 
 !
@@ -306,10 +306,10 @@
       a22=dxrq/g2rm(kc)/rm(kc)
       a22p= +a22*rc(kp)/g2rc(kp)
       a22m= +a22*rc(kc)/g2rc(kc)
-      am3j(kc)= 0.
+      am3j(kc)= 0.d0
       ap3j(kc)= a22p
-      ac3j(kc)= -(a22p+2.*a22m)
-      am3j_fs(1)= 0.
+      ac3j(kc)= -(a22p+2.d0*a22m)
+      am3j_fs(1)= 0.d0
       ap3j_fs(1)= a22p
       ac3j_fs(1)= -(a22p)
 
@@ -323,10 +323,10 @@
       a22m=+a22*rc(kc)/g2rc(kc)
       a22p=+a22*rc(kp)/g2rc(kp)
       am3j(kc)= a22m
-      ap3j(kc)=0.
-      ac3j(kc)=-(a22m +2.*a22p)
+      ap3j(kc)=0.d0
+      ac3j(kc)=-(a22m +2.d0*a22p)
       am3j_fs(2)= a22m
-      ap3j_fs(2)= 0.
+      ap3j_fs(2)= 0.d0
       ac3j_fs(2)= -(a22m)
 
       call SlipBCs

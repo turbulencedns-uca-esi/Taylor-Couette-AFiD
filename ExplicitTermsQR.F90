@@ -17,13 +17,13 @@
       implicit none
       integer :: kc,kp,jp,jm,jc,ic,im,ip
       integer :: kpp,kmm
-      real    :: udxtq,udxzq,qte,qtw, coriol
-      real    :: h11n,h22,h23,udxt,udxz,h21
-      real    :: d11qr,d22qr,d11qre
+      real(dp) :: udxtq,udxzq,qte,qtw, coriol
+      real(dp) :: h11n,h22,h23,udxt,udxz,h21
+      real(dp) :: d11qr,d22qr,d11qre
 
 
       udxzq=dxzq/ren
-      udxz=dxz*0.25
+      udxz=dxz*0.25d0
 !
 !     h term for the qr momentum equation at i+1/2,j,k+1/2
 !
@@ -44,7 +44,7 @@
         jm=jc-1
         jp=jc+1
         do kc=2,nrm
-         udxt=dxt*0.25*usrc(kc)
+         udxt=dxt*0.25d0*usrc(kc)
          udxtq=dxtq/(ren*rc(kc)**2)
          kmm=kmv(kc)
          kpp=kpv(kc)
@@ -56,7 +56,7 @@
 !             ( q_t )^2
 !
       h11n=((qt(kc,jc,ip)+qt(kmm,jc,ip)  &
-            +qt(kc,jc,ic)+qt(kmm,jc,ic))*0.25)**2
+            +qt(kc,jc,ic)+qt(kmm,jc,ic))*0.25d0)**2
 
 
 !
@@ -86,7 +86,7 @@
            *(qr(kp,jc,ic)+qr(kc,jc,ic)) &
            -(qr(kc,jc,ic)*usrc(kc)+qr(kmm,jc,ic)*usrc(kmm)) &
            *(qr(kc,jc,ic)+qr(kmm,jc,ic)) &
-          )*udx2c(kc)*0.25
+          )*udx2c(kc)*0.25d0
 
 
 !
@@ -120,14 +120,14 @@
 !   second derivative of qr azimuthally
 !
             d11qr=(qr(kc,jc,ip)  &
-              -2.0*qr(kc,jc,ic)  &
+              -2.0d0*qr(kc,jc,ic)  &
                   +qr(kc,jc,im))*udxtq
 
 !
 !   second derivative of qr axially
 !
             d22qr=(qr(kc,jp,ic)  &
-              -2.0*qr(kc,jc,ic)  &
+              -2.0d0*qr(kc,jc,ic)  &
                   +qr(kc,jm,ic))*udxzq
 
 !
@@ -140,7 +140,7 @@
 !              Ro             
 !
       coriol= (qt(kc,jc,ic)+qt(kc,jc,ip)+qt(kmm,jc,ic)+  &
-               qt(kmm,jc,ip))*0.25*rc(kc)*romeg
+               qt(kmm,jc,ip))*0.25d0*rc(kc)*romeg
 
 
             dph(kc,jc,ic)=-(h21+h22+h23)+h11n+d11qr+d22qr+d11qre+coriol

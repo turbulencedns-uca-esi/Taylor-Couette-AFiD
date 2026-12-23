@@ -15,12 +15,12 @@
       implicit none
       integer :: jc,kc,kmm,kpp
       integer :: kp,jm,jp,ic,im,ip
-      real    :: h32,h33,h31
-      real    :: udxt,udxz
-      real    :: udxtq,udxzq
-      real    :: dqz1,dqz2
+      real(dp) :: h32,h33,h31
+      real(dp) :: udxt,udxz
+      real(dp) :: udxtq,udxzq
+      real(dp) :: dqz1,dqz2
 
-      udxz=dxz*0.25
+      udxz=dxz*0.25d0
       udxzq=dxzq/ren
 
 !$OMP  PARALLEL DO &
@@ -41,7 +41,7 @@
          kp=kc+1
          kmm=kmv(kc)
          kpp=kpv(kc)
-         udxt=dxt*0.25*usrm(kc)
+         udxt=dxt*0.25d0*usrm(kc)
          udxtq=dxtq/(ren*rm(kc)**2)
 
 !
@@ -70,7 +70,7 @@
          h32=(((qr(kp,jc,ic)+qr(kp,jm,ic)) &
               *(qz(kpp,jc,ic)+qz(kc,jc,ic))) &
              -((qr(kc,jc,ic)+qr(kc,jm,ic)) &
-              *(qz(kc,jc,ic)+qz(kmm,jc,ic))))*udx2rm(kc)*0.25
+              *(qz(kc,jc,ic)+qz(kmm,jc,ic))))*udx2rm(kc)*0.25d0
 
 !
 !    qz qz term
@@ -89,13 +89,13 @@
 !   second derivatives of qz azimuthally
 !
             dqz1=(qz(kc,jc,im) &
-             -2.0*qz(kc,jc,ic) &
+             -2.0d0*qz(kc,jc,ic) &
                  +qz(kc,jc,ip))*udxtq
 !
 !   second derivatives of qz axially
 !
             dqz2=(qz(kc,jm,ic)  &
-             -2.0*qz(kc,jc,ic)  &
+             -2.0d0*qz(kc,jc,ic)  &
                  +qz(kc,jp,ic))*udxzq
 
 

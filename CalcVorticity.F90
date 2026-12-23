@@ -15,8 +15,8 @@
       implicit none
       integer :: kc,kp,jp,jm,jc,ic,im,ip
       integer :: kmm,kpp
-      real    :: durdz,duzdr,dutdr,durdt,duzdt,dutdz
-      real, dimension(xstart(2):xend(2),xstart(3):xend(3)) :: &
+      real(dp) :: durdz,duzdr,dutdr,durdt,duzdt,dutdz
+      real(dp), dimension(xstart(2):xend(2),xstart(3):xend(3)) :: &
                domi,domo,duzi,duzo
 
 !RO   radial derivatives in the first and last cells, using the wall
@@ -49,10 +49,10 @@
 
 
       durdz  = ((qr(kp,jp,ic)*usrc(kp)+qr(kc,jp,ic)*usrc(kc)) & 
-               -(qr(kp,jm,ic)*usrc(kp)+qr(kc,jm,ic)*usrc(kc)))*dxz*0.25
+               -(qr(kp,jm,ic)*usrc(kp)+qr(kc,jm,ic)*usrc(kc)))*dxz*0.25d0
 
       duzdr  = ((qz(kpp,jc,ic)+qz(kpp,jp,ic)) & 
-               -(qz(kmm,jc,ic)+qz(kmm,jp,ic)))*0.5*udx2mm(kc)
+               -(qz(kmm,jc,ic)+qz(kmm,jp,ic)))*0.5d0*udx2mm(kc)
       if(kc.eq.1)   duzdr = duzi(jc,ic)
       if(kc.eq.nrm) duzdr = duzo(jc,ic)
 
@@ -64,10 +64,10 @@
 !     r d t     d z
 
       duzdt  = ((qz(kc,jc,ip)+qz(kc,jp,ip)) & 
-               -(qz(kc,jc,im)+qz(kc,jp,im)))*0.25*dxt*usrm(kc)
+               -(qz(kc,jc,im)+qz(kc,jp,im)))*0.25d0*dxt*usrm(kc)
 
       dutdz  = ((qt(kc,jp,ic)+qt(kc,jp,ip)) & 
-               -(qt(kc,jm,ic)+qt(kc,jm,ip)))*0.25*dxz 
+               -(qt(kc,jm,ic)+qt(kc,jm,ip)))*0.25d0*dxz 
 
       vortr(kc,jc,ic) = duzdt - dutdz
 
@@ -79,7 +79,7 @@
 
        dutdr = ((qt(kpp,jc,ic)+qt(kpp,jc,ip))*rm(kpp) & 
                -(qt(kmm,jc,ic)+qt(kmm,jc,ip))*rm(kmm)) & 
-               *0.5*udx2mm(kc)*usrm(kc)
+               *0.5d0*udx2mm(kc)*usrm(kc)
 !RO   wall cells: (1/r) d(r u_t)/dr = r d(u_t/r)/dr + 2 u_t/r
        if(kc.eq.1)   dutdr = rm(kc)*domi(jc,ic) &
                + (qt(kc,jc,ic)+qt(kc,jc,ip))*usrm(kc)
@@ -88,7 +88,7 @@
 
 !RO   (1/r) d u_r/d t: the 1/r factor was missing
        durdt = ((qr(kc,jc,ip)*usrc(kc)+qr(kp,jc,ip)*usrc(kp)) & 
-               -(qr(kc,jc,im)*usrc(kc)+qr(kp,jc,im)*usrc(kp)))*dxt*0.25*usrm(kc)
+               -(qr(kc,jc,im)*usrc(kc)+qr(kp,jc,im)*usrc(kp)))*dxt*0.25d0*usrm(kc)
 
        vortz(kc,jc,ic) = dutdr - durdt
 
@@ -115,9 +115,9 @@
       use local_arrays, only: qt,qz
       use decomp_2d, only: xstart,xend
       implicit none
-      real, dimension(xstart(2):xend(2),xstart(3):xend(3)), &
+      real(dp), dimension(xstart(2):xend(2),xstart(3):xend(3)), &
             intent(out) :: domi,domo,duzi,duzo
-      real :: cwi,c1i,c2i,csi,cwo,c1o,c2o,cso,omwi,omwo
+      real(dp) :: cwi,c1i,c2i,csi,cwo,c1o,c2o,cso,omwi,omwo
       integer :: ic,jc,ip,jp,ipw,jpw
 
       call WallCoefficients(rm(1)-rc(1),rm(2)-rm(1),cwi,c1i,c2i,csi)
@@ -125,7 +125,7 @@
                             cwo,c1o,c2o,cso)
 
 !RO   wall angular velocities (inner one including the modulation)
-      omwi = (virotint+sizepert*sin(2.*pi*omegapert*time))*usrc(1)
+      omwi = (virotint+sizepert*sin(2.d0*pi*omegapert*time))*usrc(1)
       omwo = virotext*usrc(nr)
 
 !$OMP  PARALLEL DO DEFAULT(SHARED) &
@@ -169,16 +169,16 @@
 
 !RO   h1 = wall to first centre, h2 = first to second centre
       subroutine WallCoefficients(h1,h2,cw,c1,c2,cs)
-      real, intent(in)  :: h1,h2
-      real, intent(out) :: cw,c1,c2,cs
+      real(dp), intent(in)  :: h1,h2
+      real(dp), intent(out) :: cw,c1,c2,cs
       cw = -h2/(h1*(h1+h2))
       c1 = (h2-h1)/(h1*h2)
       c2 = h1/(h2*(h1+h2))
       cs = 2.d0*h1/(h2*(2.d0*h1+h2))
       end subroutine WallCoefficients
 
-      pure real function grad(fw,f1,f2,cw,c1,c2,cs,noslip)
-      real, intent(in) :: fw,f1,f2,cw,c1,c2,cs
+      pure real(dp) function grad(fw,f1,f2,cw,c1,c2,cs,noslip)
+      real(dp), intent(in) :: fw,f1,f2,cw,c1,c2,cs
       integer, intent(in) :: noslip
       if(noslip.eq.1) then
         grad = cw*fw+c1*f1+c2*f2

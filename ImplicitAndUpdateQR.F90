@@ -20,9 +20,9 @@
       implicit none
       integer :: kc,jc,ic
       integer :: kpp,kmm
-      real    :: alre,udx2
-      real    :: amm,acc,app
-      real    :: d33qr,dpx22
+      real(dp) :: alre,udx2
+      real(dp) :: amm,acc,app
+      real(dp) :: d33qr,dpx22
 
 
       alre=al/ren

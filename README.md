@@ -38,11 +38,16 @@ LAPACK/BLAS, and optionally OpenMP.
 ```bash
 make                      # builds ./boutnp (edit FC/LINKS in the Makefile first)
 mkdir -p stats rcuts thcut stave fullff
-mpirun -np 4 ./boutnp     # reads bou.in (and rcuts.in) from the current directory
+mpirun -np 4 ./boutnp     # reads input.nml or bou.in (and rcuts.in)
 ```
 
-With gfortran ≥ 10, add `-fallow-argument-mismatch` to `FC`. For hybrid runs set
+The code is always double precision; no compiler flag is needed for that. With
+gfortran ≥ 10, add `-fallow-argument-mismatch` to `FC`. For hybrid runs set
 `OMP_NUM_THREADS`.
+
+The input can be a Fortran namelist, `input.nml`, or the older positional `bou.in`. If both
+exist, `input.nml` is used. `input.nml.example` is a template, and
+`python3 tools/bou2nml.py bou.in input.nml` converts an existing `bou.in`.
 
 The `bou.in` in this repository is a small lab-frame test case: inner cylinder rotating,
 η = 0.909, Re_i = 100, 16×32×64 points. It stops after `NTST` = 250 steps, which takes
@@ -55,9 +60,11 @@ To run in the rotating frame, append this block to `bou.in`:
    1         209523.8095   -0.1
 ```
 
+or set `IROTFRAME = 1, RE_S = 209523.8095, R_OMEGA = -0.1` in `input.nml`.
+
 The example values are pure outer-cylinder rotation at Re_o = 2.2·10⁵ and η = 0.909.
-With this block, the code ignores the wall-velocity, `1/NU` and `ROTP` values given
-earlier in the file. See the manual, §2.3, for the conversion between (Re_i, Re_o) and
+With these settings, the code ignores the wall-velocity, `1/NU` and `ROTP` values in the
+file. See the manual, §2.3, for the conversion between (Re_i, Re_o) and
 (Re_s, R_Ω).
 
 ## Repository layout
@@ -74,8 +81,9 @@ earlier in the file. See the manual, §2.3, for the conversion between (Re_i, Re
 | `ReadFlowField.F90`, `HdfReadContinua.F90`, `interp.F90` | Restart, including interpolation to a new grid |
 | `decomp_2d*.f90`, `transpose_*.f90`, `halo*.f90`, `alloc.f90`, `factor.f90`, `fft_common.f90` | 2DECOMP&FFT library |
 | `tools/to_rotframe.py` | Converts a restart to the rotating frame |
+| `tools/bou2nml.py` | Converts `bou.in` to `input.nml` |
 | `wnus.sh`, `wrms.sh` | Quick averages of the log files |
-| `bou.in`, `rcuts.in`, `job.sbatch` | Example input and a batch script |
+| `bou.in`, `input.nml.example`, `rcuts.in`, `job.sbatch` | Example input and a batch script |
 
 ## Changes with respect to the first upload
 
@@ -96,6 +104,9 @@ earlier in the file. See the manual, §2.3, for the conversion between (Re_i, Re
     and the torque at both walls agrees with the dissipation.
   - Fixed the dissipation, vorticity and statistics diagnostics, the θ-cut output, the
     log number format and `MPI_FINALIZE`.
+
+- Double precision is set in the source instead of by compiler flags, and the input can be a
+  namelist (`input.nml`) instead of `bou.in`.
 
 Details are in the manual, §11.
 

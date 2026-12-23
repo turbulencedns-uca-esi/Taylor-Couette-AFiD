@@ -14,11 +14,11 @@
       use local_arrays, only : rhs, qt
       use decomp_2d, only: xstart,xend
       implicit none
-      real, dimension(nrm) :: amkl,apkl,ackl,fkl
+      real(dp), dimension(nrm) :: amkl,apkl,ackl,fkl
       integer :: jc,kc,info,ipkv(nrm),ic
-      real :: betadx,ackl_b
-      real :: amkT(nrm-1),ackT(nrm),apkT(nrm-1),appk(nr-3)
-      real :: wsl, acw, apw, amw, rs1, rsn
+      real(dp) :: betadx,ackl_b
+      real(dp) :: amkT(nrm-1),ackT(nrm),apkT(nrm-1),appk(nr-3)
+      real(dp) :: wsl, acw, apw, amw, rs1, rsn
 
       betadx=beta*al
 
@@ -43,7 +43,7 @@
         do jc=xstart(2),xend(2)
 
 !RO       Inner cylinder row (wsl=1 no-slip, 0 free-slip)
-          wsl = float(icylsl(jc,ic))
+          wsl = real(icylsl(jc,ic),dp)
           acw = ac1j(1)*wsl + ac1j_fs(1)*(1.0d0-wsl)
           apw = ap1j(1)*wsl + ap1j_fs(1)*(1.0d0-wsl)
           amw = am1j(1)*wsl
@@ -60,7 +60,7 @@
           enddo
 
 !RO       Outer cylinder row
-          wsl = float(ocylsl(jc,ic))
+          wsl = real(ocylsl(jc,ic),dp)
           acw = ac1j(nrm)*wsl + ac1j_fs(2)*(1.0d0-wsl)
           amw = am1j(nrm)*wsl + am1j_fs(2)*(1.0d0-wsl)
           rsn = 1.0d0/(1.0d0-acw*betadx)
@@ -76,11 +76,11 @@
 
 !RO       Change of the inner-wall velocity over this sub-step (Crank-Nicolson
 !RO       boundary term), only where the wall is no-slip
-          amw = am1j(1)*float(icylsl(jc,ic))
+          amw = am1j(1)*real(icylsl(jc,ic),dp)
           fkl(1)=(rhs(1,jc,ic)+betadx*amw*dvinner_t)*rs1
 
           do kc=2,nrm-1
-            ackl_b=1.0d0/(1.-ac1j(kc)*betadx)
+            ackl_b=1.0d0/(1.d0-ac1j(kc)*betadx)
             fkl(kc)=rhs(kc,jc,ic)*ackl_b
           end do
           fkl(nrm)=rhs(nrm,jc,ic)*rsn

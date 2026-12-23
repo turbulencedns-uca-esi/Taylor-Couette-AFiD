@@ -14,8 +14,8 @@
       use decomp_2d, only: xstart,xend,nrank
       use mpih
       implicit none
-      real    :: my_vmax2,my_vmax3,my_vmax1,volt
-      real    :: qtrmsinst,qrrmsinst,qzrmsinst
+      real(dp) :: my_vmax2,my_vmax3,my_vmax1,volt
+      real(dp) :: qtrmsinst,qrrmsinst,qzrmsinst
       integer :: jc,kc,ic,ip,jp,kp
 
       vmax=-100.d0
@@ -55,9 +55,9 @@
       call MpiSumRealScalar(qrrmsinst)
       call MpiSumRealScalar(qzrmsinst)
 
-      qtrmsinst = qtrmsinst / (float(nthm)*float(nzm)*volt)
-      qrrmsinst = qrrmsinst / (float(nthm)*float(nzm)*volt)
-      qzrmsinst = qzrmsinst / (float(nthm)*float(nzm)*volt)
+      qtrmsinst = qtrmsinst / (real(nthm,dp)*real(nzm,dp)*volt)
+      qrrmsinst = qrrmsinst / (real(nthm,dp)*real(nzm,dp)*volt)
+      qzrmsinst = qzrmsinst / (real(nthm,dp)*real(nzm,dp)*volt)
        
 !RO   es..e3: e14.6 dropped the "E" for exponents below -99
  546   format(4(1x,es16.8e3))

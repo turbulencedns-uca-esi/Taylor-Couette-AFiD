@@ -13,11 +13,11 @@
       use local_arrays, only : rhs,qz
       use decomp_2d, only: xstart,xend
       implicit none
-      real, dimension(nr) :: amkl,apkl,ackl,fkl
+      real(dp), dimension(nr) :: amkl,apkl,ackl,fkl
       integer :: jc,kc,info,ipkv(nrm),ic
-      real :: betadx,ackl_b
-      real :: amkT(nrm-1),ackT(nrm),apkT(nrm-1),appk(nr-3)
-      real :: wsl, acw, apw, amw, rs1, rsn
+      real(dp) :: betadx,ackl_b
+      real(dp) :: amkT(nrm-1),ackT(nrm),apkT(nrm-1),appk(nr-3)
+      real(dp) :: wsl, acw, apw, amw, rs1, rsn
 
       betadx=beta*al
 
@@ -38,7 +38,7 @@
         do jc=xstart(2),xend(2)
 
 !RO       Inner cylinder row (wsl=1 no-slip, 0 free-slip)
-          wsl = float(icylsl(jc,ic))
+          wsl = real(icylsl(jc,ic),dp)
           acw = ac3j(1)*wsl + ac3j_fs(1)*(1.0d0-wsl)
           apw = ap3j(1)*wsl + ap3j_fs(1)*(1.0d0-wsl)
           rs1 = 1.0d0/(1.0d0-acw*betadx)
@@ -54,7 +54,7 @@
           enddo
 
 !RO       Outer cylinder row
-          wsl = float(ocylsl(jc,ic))
+          wsl = real(ocylsl(jc,ic),dp)
           acw = ac3j(nrm)*wsl + ac3j_fs(2)*(1.0d0-wsl)
           amw = am3j(nrm)*wsl + am3j_fs(2)*(1.0d0-wsl)
           rsn = 1.0d0/(1.0d0-acw*betadx)
@@ -70,7 +70,7 @@
 
           fkl(1)=rhs(1,jc,ic)*rs1
           do kc=2,nrm-1
-            ackl_b=1.0d0/(1.-ac3j(kc)*betadx)
+            ackl_b=1.0d0/(1.d0-ac3j(kc)*betadx)
             fkl(kc)=rhs(kc,jc,ic)*ackl_b
           end do
           fkl(nrm)=rhs(nrm,jc,ic)*rsn

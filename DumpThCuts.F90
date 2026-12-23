@@ -15,9 +15,9 @@
       use decomp_2d, only: xstart,xend,nrank
       implicit none
       integer :: k,j,itime,i
-      real :: vtcc(nrm,nzm)
-      real :: vrcc(nrm,nzm)
-      real :: vzcc(nrm,nzm)
+      real(dp) :: vtcc(nrm,nzm)
+      real(dp) :: vrcc(nrm,nzm)
+      real(dp) :: vzcc(nrm,nzm)
       character*70 :: filnamvt
       character*70 :: filnamvr
       character*70 :: filnamvz

@@ -32,7 +32,7 @@
       integer :: comm, info,xs2,xe2,xs3,xe3
       integer :: ndims,n1o,n2o,n3o
 
-      real, dimension(1:n3o,xs2-lvlhalo:xe2+lvlhalo, & 
+      real(dp), dimension(1:n3o,xs2-lvlhalo:xe2+lvlhalo, & 
            xs3-lvlhalo:xe3+lvlhalo) :: qua
 
       integer, intent(in) :: intvar

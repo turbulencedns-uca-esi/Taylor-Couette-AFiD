@@ -18,14 +18,14 @@
       use mpih
       implicit none
       integer :: i,j,k,info
-      complex :: acphT_b
-      complex :: appph(nrm-2)
-      complex :: amphT(nrm-1), apphT(nrm-1)
-      complex, dimension(nrm) :: acphT,drhs,apphj,amphj
+      complex(dp) :: acphT_b
+      complex(dp) :: appph(nrm-2)
+      complex(dp) :: amphT(nrm-1), apphT(nrm-1)
+      complex(dp), dimension(nrm) :: acphT,drhs,apphj,amphj
       integer :: phpiv(nrm)
       integer :: nzmh
-      real,allocatable,dimension(:,:,:) :: ry1
-      complex,allocatable,dimension(:,:,:) :: cy1,cz1,dphc
+      real(dp),allocatable,dimension(:,:,:) :: ry1
+      complex(dp),allocatable,dimension(:,:,:) :: cy1,cz1,dphc
       type(fftw_iodim),dimension(1) :: iodim
       type(fftw_iodim),dimension(2) :: iodim_howmany
 

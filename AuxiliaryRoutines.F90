@@ -12,10 +12,11 @@
       contains 
 
        subroutine AllocateReal1DArray(var,st1,en1)
+       use precision_mod, only: dp
        use decomp_2d
        implicit none
        integer, intent(in) :: st1,en1
-       real,allocatable,dimension(:),intent(inout) :: var
+       real(dp),allocatable,dimension(:),intent(inout) :: var
        integer :: alloc_stat, errorcode
   
        if (.not. allocated(var)) allocate(var(st1:en1), stat=alloc_stat)
@@ -55,10 +56,11 @@
 !===========================================================================
 
        subroutine AllocateReal2DArray(var,st1,en1,st2,en2)
+       use precision_mod, only: dp
        use decomp_2d
        implicit none
        integer, intent(in) :: st1,en1,st2,en2
-       real,allocatable,dimension(:,:),intent(inout) :: var
+       real(dp),allocatable,dimension(:,:),intent(inout) :: var
        integer :: alloc_stat, errorcode
   
        if (.not. allocated(var)) then 
@@ -71,7 +73,7 @@
                'Memory allocation failed when creating new arrays')
        end if
   
-       var =0.0
+       var =0.0d0
   
        return
        end subroutine AllocateReal2DArray
@@ -103,10 +105,11 @@
 !===========================================================================
 
         subroutine AllocateReal3DArray(var,st1,en1,st2,en2,st3,en3)
+        use precision_mod, only: dp
         use decomp_2d
         implicit none
         integer, intent(in) :: st1,en1,st2,en2,st3,en3
-        real,allocatable,dimension(:,:,:),intent(inout) :: var
+        real(dp),allocatable,dimension(:,:,:),intent(inout) :: var
         integer :: alloc_stat, errorcode
   
         if (.not. allocated(var)) then 
@@ -119,7 +122,7 @@
                 'Memory allocation failed when creating new arrays')
         end if
   
-        var =0.0
+        var =0.0d0
   
         return
         end subroutine AllocateReal3DArray
@@ -127,9 +130,10 @@
 !===========================================================================
 
         subroutine DestroyReal1DArray(var)
+        use precision_mod, only: dp
         use decomp_2d
         implicit none
-        real,allocatable,dimension(:),intent(inout) :: var
+        real(dp),allocatable,dimension(:),intent(inout) :: var
 
         if (allocated(var)) deallocate(var)      
 
@@ -163,9 +167,10 @@
 !===========================================================================
 
         subroutine DestroyReal2DArray(var)
+        use precision_mod, only: dp
         use decomp_2d
         implicit none
-        real,allocatable,dimension(:,:),intent(inout) :: var
+        real(dp),allocatable,dimension(:,:),intent(inout) :: var
 
         if (allocated(var)) deallocate(var)      
 
@@ -175,9 +180,10 @@
 !===========================================================================
 
         subroutine DestroyReal3DArray(var)
+        use precision_mod, only: dp
         use decomp_2d
         implicit none
-        real,allocatable,dimension(:,:,:),intent(inout) :: var
+        real(dp),allocatable,dimension(:,:,:),intent(inout) :: var
 
         if (allocated(var)) deallocate(var)      
 

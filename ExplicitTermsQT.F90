@@ -15,12 +15,12 @@
       implicit none
       integer :: kc,kp,jp,jm,jc,ic,im,ip
       integer :: kmm,kpp
-      real    :: h11,h12,h13,udxt,udxz
-      real    :: udxtq,udxzq, qre,qrw, coriol
-      real    :: d11qt,d22qt,d11qre,h12d, h12n
+      real(dp) :: h11,h12,h13,udxt,udxz
+      real(dp) :: udxtq,udxzq, qre,qrw, coriol
+      real(dp) :: d11qt,d22qt,d11qre,h12d, h12n
 
       udxzq=dxzq/ren
-      udxz=dxz*0.25
+      udxz=dxz*0.25d0
 
 !$OMP  PARALLEL DO &
 !$OMP& DEFAULT(none) &
@@ -41,7 +41,7 @@
          kmm=kmv(kc)
          kpp=kpv(kc)
          kp=kc+1
-         udxt=dxt*0.25*usrm(kc)
+         udxt=dxt*0.25d0*usrm(kc)
          udxtq=dxtq/(ren*rm(kc)**2) 
 
 
@@ -67,11 +67,11 @@
 
         h12d=((qr(kp,jc,ic)+qr(kp,jc,im))*(qt(kpp,jc,ic)+qt(kc,jc,ic)) & 
              -(qr(kc,jc,ic)+qr(kc,jc,im))*(qt(kc,jc,ic)+qt(kmm,jc,ic)) & 
-              )*0.25*udx2rm(kc)
+              )*0.25d0*udx2rm(kc)
 
          h12n=  qt(kc,jc,ic)*usrm(kc) * ( & 
                            (qr(kp,jc,ic)+qr(kp,jc,im))*usrc(kp) & 
-                          +(qr(kc,jc,ic)+qr(kc,jc,im))*usrc(kc)  )*0.25
+                          +(qr(kc,jc,ic)+qr(kc,jc,im))*usrc(kc)  )*0.25d0
          h12=h12d+h12n
 
       
@@ -93,7 +93,7 @@
 !   second derivative of qt azimuthally
 !
             d11qt=(qt(kc,jc,ip)   &
-                  -2.0*qt(kc,jc,ic)   &
+                  -2.0d0*qt(kc,jc,ic)   &
                   +qt(kc,jc,im))*udxtq   
 
 
@@ -101,7 +101,7 @@
 !   second derivative of qt axially
 !
             d22qt=(qt(kc,jp,ic)  & 
-                  -2.0*qt(kc,jc,ic)  & 
+                  -2.0d0*qt(kc,jc,ic)  & 
                   +qt(kc,jm,ic))*udxzq
 
 !
@@ -114,11 +114,11 @@
 !
         qre=qr(kp,jc,ic)*usrc(kp)+qr(kc,jc,ic)*usrc(kc)
         qrw=qr(kp,jc,im)*usrc(kp)+qr(kc,jc,im)*usrc(kc)
-        d11qre=(qre-qrw)*udx1vis1(kc)*0.5
+        d11qre=(qre-qrw)*udx1vis1(kc)*0.5d0
 
 
       coriol=   -((qr(kc,jc,ic)+qr(kc,jc,im))*usrc(kc) +  & 
-                 (qr(kp,jc,ic)+qr(kp,jc,im))*usrc(kp)  )*0.25*romeg 
+                 (qr(kp,jc,ic)+qr(kp,jc,im))*usrc(kp)  )*0.25d0*romeg 
 
 
  

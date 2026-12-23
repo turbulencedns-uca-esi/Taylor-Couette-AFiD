@@ -16,7 +16,7 @@
       implicit none
       logical, intent(in) :: normalexit
       integer :: errorcode
-      real :: tin(3)
+      real(dp) :: tin(3)
 
       if(errorcode.ne.100) then !EP skip if already finalized
 

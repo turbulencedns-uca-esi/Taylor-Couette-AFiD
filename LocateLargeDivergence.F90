@@ -16,7 +16,7 @@
       use decomp_2d, only: xstart,xend,nrank
       implicit none
       integer :: jc,kc,kp,jp,ic,ip
-      real    :: dqcap
+      real(dp) :: dqcap
         
       if(nrank.eq.0) write(*,*) "I   J   K   RANK"
       do ic=xstart(3),xend(3)
