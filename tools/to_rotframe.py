@@ -27,6 +27,16 @@ Usage examples
       --old-names --vi 0.0 --vo 1.1 --rotp 0.0 --ren 2.0e6 --istr 6 --str 25.0
   # restart written by this code version (frame info read from continua_master.h5):
   python3 to_rotframe.py --src run_lab --dst run_rot
+  # 2017-18 rotating-frame code (K_0 runs): already in the +-1/2 frame, but its ROMEGA has
+  # the opposite sign (Coriolis +romeg*u_r in the theta equation), so ROTP = -ROMEGA_old
+  # (in code units, i.e. divided by d); here also squeezed from Gamma = 2.33 to 2.09:
+  python3 to_rotframe.py --src K_0/Eta0909_Re3E4/N20/Ro009 --dst seed --old-names       --vi 0.5 --vo -0.5 --rotp 0.9091 --ren 361200 --istr 6 --str 20 --alx3 0.2094
+
+Axial rescaling (--alx3): the field is mapped onto a box of a different height by
+stretching z by c = alx3_new/alx3_old, with qz' = c qz so that the discrete divergence is
+unchanged (the theta and r terms are untouched, and dqz'/dz' = dqz/dz). The array sizes
+stay the same; the code's restart interpolation then changes the resolution. Use it only to
+make a seed: it changes the axial wavelength of the rolls by the factor c.
 """
 import argparse
 import os
@@ -53,6 +63,8 @@ def main():
     ap.add_argument("--ren", type=float, help="source 1/NU (default: from master Ren/ren)")
     ap.add_argument("--istr", type=int, help="radial stretching type (default: from master)")
     ap.add_argument("--str", type=float, dest="strv", help="radial stretching (default: from master)")
+    ap.add_argument("--alx3", type=float, dest="alx3_new",
+                    help="target axial length: rescale z (and qz) onto a box of this height")
     ap.add_argument("--dry-run", action="store_true", help="only print the parameters")
     a = ap.parse_args()
 
@@ -98,6 +110,8 @@ def main():
     if alx3 is None:
         alx3 = 2 * zm[0] * nzm
 
+    c_z = 1.0 if a.alx3_new is None else a.alx3_new / alx3
+
     # --- frame change -------------------------------------------------------------
     dOm = (vi + vo) / (ri + ro)
     U = vi - vo + dOm * (ro - ri)
@@ -118,6 +132,9 @@ def main():
     print(f"  (gives 1/NU = {res / d:.10g}, ROTP = {R_om / d:.10g}); time {time:.6g} -> {time * aU:.6g}")
     print(f"grid: nth={nthm + 1} nz={nzm + 1} nr={nr} istr={istr} str={strv} alx3={alx3:.6g} "
           f"lamb={lamb:.6g}")
+    if c_z != 1.0:
+        print(f"axial rescale: alx3 {alx3:.6g} -> {a.alx3_new:.6g} (Gamma {alx3 / d:.4g} -> "
+              f"{a.alx3_new / d:.4g}), z and qz scaled by {c_z:.6g}")
     if a.dry_run:
         return
 
@@ -138,6 +155,8 @@ def main():
                 p = vin[mapping(i)]
                 if key == "qt":
                     p = s * (p - dOm * r_qt[None, :]) / aU
+                elif key == "qz":
+                    p = c_z * p / aU
                 else:
                     p = p / aU
                 vout[i] = p
@@ -149,7 +168,7 @@ def main():
                      ("irotframe", 1)):
             w(n, int(v), np.int32)
         for n, v in (("time", time * aU), ("str", strv), ("rint", ri), ("rext", ro),
-                     ("alx3", alx3), ("lamb", lamb), ("ren", res / d), ("romeg", R_om / d),
+                     ("alx3", alx3 * c_z), ("lamb", lamb), ("ren", res / d), ("romeg", R_om / d),
                      ("virotint", 0.5), ("virotext", -0.5)):
             w(n, float(v), np.float64)
     print(f"wrote {os.path.join(a.dst, 'continua_master.h5')}")

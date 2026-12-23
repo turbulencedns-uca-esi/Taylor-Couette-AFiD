@@ -11,7 +11,7 @@
       subroutine HdfCreateBlankFile(filename)
       use hdf5
       implicit none
-      character*30,intent(in) :: filename
+      character(len=*),intent(in) :: filename
       integer(HID_T) :: file_id
       integer :: hdf_error
 
@@ -25,7 +25,7 @@
       subroutine HdfSerialWriteRealScalar(dsetname,filename,n)
       use hdf5
       implicit none
-      character*30,intent(in) :: dsetname,filename
+      character(len=*),intent(in) :: dsetname,filename
       real, intent(in) :: n
       integer(HID_T) :: file_id
       integer(HID_T) :: dset, filespace
@@ -62,7 +62,7 @@
       subroutine HdfSerialWriteIntScalar(dsetname,filename,n)
       use hdf5
       implicit none
-      character*30,intent(in) :: dsetname,filename
+      character(len=*),intent(in) :: dsetname,filename
       integer, intent(in) :: n
       integer(HID_T) :: file_id
       integer(HID_T) :: dset, filespace
@@ -99,7 +99,7 @@
       subroutine HdfSerialWriteReal1D(dsetname,filename,var,sz)
       use hdf5
       implicit none
-      character*30,intent(in) :: dsetname,filename
+      character(len=*),intent(in) :: dsetname,filename
       integer, intent(in) :: sz
       real, dimension(sz), intent(in) :: var
       integer(HID_T) :: file_id
@@ -142,7 +142,7 @@
       use hdf5
       use decomp_2d, only: xstart,xend
       implicit none
-      character*30,intent(in) :: dsetname,filename
+      character(len=*),intent(in) :: dsetname,filename
       real, intent(in) :: var(xstart(2):xend(2) &
      &                  ,xstart(3):xend(3))
 
@@ -217,7 +217,7 @@
       subroutine HdfSerialReadRealScalar(dsetname,filename,n)
       use hdf5
       implicit none
-      character*30,intent(in) :: dsetname,filename
+      character(len=*),intent(in) :: dsetname,filename
       real, intent(out) :: n
       integer(HID_T) :: file_id
       integer(HID_T) :: dset
@@ -245,7 +245,7 @@
       subroutine HdfSerialReadIntScalar(dsetname,filename,n)
       use hdf5
       implicit none
-      character*30,intent(in) :: dsetname,filename
+      character(len=*),intent(in) :: dsetname,filename
       integer, intent(out) :: n
       integer(HID_T) :: file_id
       integer(HID_T) :: dset
@@ -271,7 +271,7 @@
       subroutine HdfSerialReadReal1D(dsetname,filename,var,sz)
       use hdf5
       implicit none
-      character*30,intent(in) :: dsetname,filename
+      character(len=*),intent(in) :: dsetname,filename
       integer, intent(in) :: sz
       real, dimension(sz), intent(out) :: var
       integer(HID_T) :: file_id
@@ -327,7 +327,7 @@
 !      real, intent(in), dimension(1:n3,xstart(2)-1:xend(2)+1, &
 !     & xstart(3)-1:xend(3)+1)::qua
 
-      character*30,intent(in) :: filnam1
+      character(len=*),intent(in) :: filnam1
 
 !RO   Sort out MPI definitions
 
@@ -415,7 +415,7 @@
        xstart(2)-lvlhalo:xend(2)+lvlhalo, &
        xstart(3)-lvlhalo:xend(3)+lvlhalo)::qua
 
-      character*30,intent(in) :: filnam1
+      character(len=*),intent(in) :: filnam1
 
 !RO   Sort out MPI definitions
 
@@ -501,7 +501,7 @@
       subroutine HdfReadSerialReal2D(filename,dsetname,ndx,ndy,var)
       use hdf5
       implicit none
-      character*30,intent(in) :: dsetname,filename
+      character(len=*),intent(in) :: dsetname,filename
       integer, intent(in) :: ndx,ndy
       real :: var(ndx,ndy)
       integer(HID_T) :: file_id
@@ -534,7 +534,7 @@
       use hdf5
       
       implicit none
-      character*30,intent(in) :: dsetname,filename
+      character(len=*),intent(in) :: dsetname,filename
       integer, intent(in) :: ndx,ndy
       real :: var(ndx,ndy)
       integer(HID_T) :: file_id

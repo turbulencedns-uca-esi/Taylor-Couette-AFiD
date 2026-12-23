@@ -19,10 +19,12 @@
       implicit none
       integer :: i,j,k
       integer :: im,ip,jm,jp,kmm,kpp,kp
-      real :: e11,e12,e13,e22,e23,e33
+      real :: e11,e12,e13,e22,e23,e33,domdr,duzdr
       real :: urip,urim,urjp,urjm,uzip,uzim
       real :: nute,volt, lamdissip
       real :: dissipte,my_dissipte
+      real, dimension(xstart(2):xend(2),xstart(3):xend(3)) :: &
+               domi,domo,duzi,duzo
 
       
       my_dissipte = 0.0d0
@@ -36,9 +38,11 @@
 !RO   the diagonal ones with compact differences, so that e11+e22+e33 is
 !RO   exactly the discrete divergence used by the pressure solver, the
 !RO   off-diagonal ones with central differences of quantities first
-!RO   interpolated to the centre. At the first/last cell the radial
-!RO   derivatives are one-sided between cell centres (kpv/kmv, udx2mm).
+!RO   interpolated to the centre. In the first/last cell the radial
+!RO   derivatives use the wall value (WallGradients, CalcVorticity.F90).
 !RO   The loop runs over j outermost so that disste(k,j) needs no locking.
+
+      call WallGradients(domi,domo,duzi,duzo)
 
 !$OMP  PARALLEL DO &
 !$OMP& DEFAULT(none) &
@@ -47,9 +51,10 @@
 !$OMP& SHARED(nthm,nrm,ren,pi,pvol) &
 !$OMP& SHARED(kpv,kmv,rm,dxz) &
 !$OMP& SHARED(disste,usrm,dxt) &
+!$OMP& SHARED(domi,domo,duzi,duzo) &
 !$OMP& PRIVATE(i,j,k,im,ip,jm,jp,kp,kpp,kmm) &
 !$OMP& PRIVATE(dissipte,urip,urim,urjp,urjm,uzip,uzim) &
-!$OMP& PRIVATE(e11,e12,e13,e22,e23,e33) &
+!$OMP& PRIVATE(e11,e12,e13,e22,e23,e33,domdr,duzdr) &
 !$OMP& REDUCTION(+:my_dissipte)
       do j=xstart(2),xend(2)
        jm=j-1
@@ -75,9 +80,11 @@
 !        e12 = r d(u_t/r)/d r + (1/r) d u_r/d t
           urip=(qr(k,j,ip)*usrc(k)+qr(kp,j,ip)*usrc(kp))*0.5d0
           urim=(qr(k,j,im)*usrc(k)+qr(kp,j,im)*usrc(kp))*0.5d0
-          e12=((qt(kpp,j,i)+qt(kpp,j,ip))*usrm(kpp) &
-              -(qt(kmm,j,i)+qt(kmm,j,ip))*usrm(kmm))*0.5d0 &
-                     *udx2mm(k)*rm(k) &
+          domdr=((qt(kpp,j,i)+qt(kpp,j,ip))*usrm(kpp) &
+                -(qt(kmm,j,i)+qt(kmm,j,ip))*usrm(kmm))*0.5d0*udx2mm(k)
+          if(k.eq.1)   domdr=domi(j,i)
+          if(k.eq.nrm) domdr=domo(j,i)
+          e12=domdr*rm(k) &
              + (urip-urim)*0.5d0*dxt*usrm(k)
 
 !        e13 = d u_t/d z + (1/r) d u_z/d t
@@ -90,8 +97,11 @@
 !        e23 = d u_z/d r + d u_r/d z
           urjp=(qr(k,jp,i)*usrc(k)+qr(kp,jp,i)*usrc(kp))*0.5d0
           urjm=(qr(k,jm,i)*usrc(k)+qr(kp,jm,i)*usrc(kp))*0.5d0
-          e23=((qz(kpp,j,i)+qz(kpp,jp,i))-(qz(kmm,j,i)+qz(kmm,jp,i))) &
-                     *0.5d0*udx2mm(k) &
+          duzdr=((qz(kpp,j,i)+qz(kpp,jp,i))-(qz(kmm,j,i)+qz(kmm,jp,i))) &
+                     *0.5d0*udx2mm(k)
+          if(k.eq.1)   duzdr=duzi(j,i)
+          if(k.eq.nrm) duzdr=duzo(j,i)
+          e23=duzdr &
              + (urjp-urjm)*0.5d0*dxz
 
           dissipte = 2.0*(e11**2+e22**2+e33**2)+  &

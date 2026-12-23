@@ -18,11 +18,11 @@
       real :: vtcc(nrm,nzm)
       real :: vrcc(nrm,nzm)
       real :: vzcc(nrm,nzm)
-      character*30 :: filnamvt
-      character*30 :: filnamvr
-      character*30 :: filnamvz
+      character*70 :: filnamvt
+      character*70 :: filnamvr
+      character*70 :: filnamvz
       character*30 :: dsetnam
-      character*8 ipfi
+      character*24 ipfi
       character*70 :: filnamful
 
       vtcc = 0.0d0
@@ -47,22 +47,22 @@
       call MpiAllSumReal1D(vrcc,nrm*nzm)
       call MpiAllSumReal1D(vzcc,nrm*nzm)
 
+!RO   unique name tag (collective; never overwrites an earlier dump)
+      call SnapshotTag('thcut/slabvt_',ipfi)
+
       if (ismaster) then
 
-      itime=nint(1000.*time+0.005)
-      write(ipfi,99) itime
-   99 format(i8.8)
 
 
-       filnamvt='thcut/slabvt_'//ipfi//'.h5'
+       filnamvt='thcut/slabvt_'//trim(ipfi)//'.h5'
        dsetnam=trim('vt')
        call HdfWriteSerialReal2D(filnamvt,dsetnam,nrm,nzm,vtcc)
 
-       filnamvr='thcut/slabvr_'//ipfi//'.h5'
+       filnamvr='thcut/slabvr_'//trim(ipfi)//'.h5'
        dsetnam=trim('vr')
        call HdfWriteSerialReal2D(filnamvr,dsetnam,nrm,nzm,vrcc)
 
-       filnamvz='thcut/slabvz_'//ipfi//'.h5'
+       filnamvz='thcut/slabvz_'//trim(ipfi)//'.h5'
        dsetnam=trim('vz')
        call HdfWriteSerialReal2D(filnamvz,dsetnam,nrm,nzm,vzcc)
 

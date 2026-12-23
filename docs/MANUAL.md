@@ -357,7 +357,8 @@ count as normal stops and write restart files and statistics.
 **Diagnostic steps:** a step is a diagnostic step when `mod(time, TOUT) < dt`, plus the
 first step. 2D and 3D dumps happen only on diagnostic steps for which also
 `mod(time, TFRAME) < dt`. `TFRAME2D` and `TFRAME3D` should therefore be multiples of
-`TOUT`.
+`TOUT`. They are also written only once statistics are on (`time > TSTA`); with
+`TSTA` beyond the end of the job, no 2D or 3D output is written.
 
 ### 6.3 Geometry
 
@@ -544,9 +545,14 @@ lab-frame values, add ΔΩ·r back to u_θ (and undo the mirror) and multiply ve
 
 ## 9. Output
 
-All files are written by rank 0 unless noted. Times in file names are
-`itime = nint(1000·time)` as 8 digits, so `slab1vt_00012500.h5` is t = 12.5. Frames closer
-than 0.001 apart overwrite each other, and times above 99 999 overflow the name.
+All files are written by rank 0 unless noted.
+
+**File names:** times in file names are `itime = nint(1000·time)`, as 8 digits, so
+`slab1vt_00012500.h5` is t = 12.5. From t = 100 000 on, the field just becomes wider
+(`qt_100000050.h5`). A dump never overwrites an earlier file. If the name is taken, `_1`,
+`_2`, … is appended (`qt_00012500_1.h5`). That happens after a restart with `IRESET = 1`,
+which resets the clock, or for frames less than 0.001 apart. Read the exact time from the
+file (`ms_*.h5` for 3D snapshots), not from the name.
 
 ### 9.1 Grid
 
@@ -587,7 +593,7 @@ of samples, not a time, to get means:
 | `pr_mean`, `pr_rms` | Pressure and its second moment |
 | `vtvr_mean`, `vrvz_mean`, `vtvz_mean` | ⟨u_θu_r⟩, ⟨u_ru_z⟩, ⟨u_θu_z⟩ with every factor interpolated to the cell centre |
 | `disste` | Local dissipation ν\|∇u\|² (θ-averaged) |
-| `stafield_master.h5` | `averaging_time` (number of samples), `R_cordin` (= rm), `Th_cordin`, `Z_cordin`, `Reynolds Number` (= 1/NU), `R_Omega` (= `ROTP` in code units) |
+| `stafield_master.h5` | `averaging_time` (number of samples), `R_cordin` (= rm), `Th_cordin`, `Z_cordin`, `Reynolds Number` (= 1/NU), `R_Omega` (R_Ω in the frame where the walls move at ±U/2, also for lab-frame runs), `ROTP` (= 2Ω_rf, code units). Files written before December 2026 hold `ROTP` under the name `R_Omega`. |
 
 Each statistics file holds one dataset with the same name as the file. Its shape in h5py
 is (NZM, NRM). The radial index runs over rm for vt, vz and pr, and over rc(1…NRM) for vr.
@@ -625,6 +631,23 @@ existing files, and `averaging_time` is summed too.
 - `qt_{itime}.h5`, `qr_{itime}.h5` and `qz_{itime}.h5` hold the fields in the same layout
   as the restart files.
 - `ms_{itime}.h5` holds `time`, `rint`, `rext`, `istr`, `str`, `alx3` and `lamb`.
+
+To write snapshots, set in `bou.in`:
+
+```
+ OUT_3DFIELD TFRAME3D
+   1          0.5
+```
+
+and keep `TSTA` below the times you want, since snapshots are only written while
+statistics are on. `TFRAME3D` must be a multiple of `TOUT`. The directory `fullff/` must
+exist.
+
+Each snapshot is the size of a restart: 3 × 8·NTM·NZM·(NRM+1) bytes. That is about 19 GB
+for O2 and about 175 GB for I2.
+
+A snapshot can also be used as a restart. Copy it to `continua_{qt,qr,qz}.h5` and build a
+`continua_master.h5` from `ms_*.h5` with `nth = NTM+1`, `nz = NZM+1`, `nr = NRM+1`.
 
 ### 9.6 Layout of 3D fields
 
@@ -746,7 +769,11 @@ Common problems:
    - **Log files:** `vmax.out`, `rms_vel.out` and `torquenu.out` used the format
      `e14.6`, which drops the exponent letter below 10⁻⁹⁹ (e.g. `0.17-279`). They now use
      `es16.8e3`.
-8. **Audit fixes, robustness.**
+8. **Output file names.** Snapshots and slices no longer overwrite earlier files: names
+   that already exist get `_1`, `_2`, …, and times ≥ 10⁵ widen the name instead of
+   overflowing it. The HDF5 wrappers took file names as `character*30`, which silently cut
+   longer names; they now accept any length.
+9. **Audit fixes, robustness.**
    - `MPI_FINALIZE` was never called, so every normal stop was reported as an abnormal
      termination.
    - The velocity check (266) now triggers on any component. All stop checks catch NaN.
@@ -754,6 +781,19 @@ Common problems:
    - Only rank 0 writes `rcuts/rcutslocs.out`, and it warns about radii outside the
      grid.
    - `CloseLogs` now closes the right unit, and the startup printout labels Γ correctly.
+
+10. **Near-wall derivatives, `R_Omega` and MPI reductions.** These change the outputs only:
+    - **Vorticity and dissipation in the wall cells:** ∂(u_θ/r)/∂r and ∂u_z/∂r in the first
+      and last cells were differences between the first two cell centres. They now use the
+      wall value too, with a second-order three-point formula. On free-slip patches they
+      use zero wall shear instead (`WallGradients` in `CalcVorticity.F90`). For a known
+      profile at NRM = 64, the wall-cell error drops from 0.8% to 10⁻⁸ in ω_θ, from 0.04%
+      to 10⁻⁶ in ω_z, and from 0.5% to 10⁻⁶ in the dissipation. In the Taylor-vortex test
+      Nu_diss changes from 2.6621 to 2.6630.
+    - **`R_Omega` in `stafield_master.h5`** is now R_Ω. The code parameter is stored
+      separately as `ROTP`.
+    - **MPI reductions:** `MpiSumRealScalar`, `MpiMaxRealScalar`, `MpiMinRealScalar` and
+      `MpiSumReal1D` return the result on every rank, not only on rank 0.
 
 Validation of the current version:
 
@@ -775,10 +815,3 @@ Validation of the current version:
   second-order.
 - **AB2 (`NSST` = 1):** the first step of a run or restart uses a zero previous
   right-hand side. Only RK3 has been validated.
-- **Near-wall derivatives:** the radial derivatives in vorticity and in the off-diagonal
-  strain components are one-sided between the first two cell centres; they do not use
-  the wall value.
-- **`stafield_master.h5`:** the dataset `R_Omega` holds `ROTP` in code units (2Ω_rf),
-  not R_Ω.
-- **Velocity maxima:** `MpiMaxRealScalar` and `MpiSumReal1D` return the result on rank 0
-  only. This is harmless, because only rank 0 uses it.
